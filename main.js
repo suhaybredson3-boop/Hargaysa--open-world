@@ -38,13 +38,35 @@ const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeomet
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
 let driving=false,third=true,yaw=0,pitch=.18,speed=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleDrive()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function toggleDrive(){driving=!driving;document.querySelector('#mode').textContent='MODE: '+(driving?'DRIVE':'WALK');document.querySelector('#toast').textContent=driving?'Driving mode':'Walking mode';}
-document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;speed=0};
+document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
 let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchLook&&e.touches.length===1){const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(t.clientY-touchLook.y)*.003));touchLook={x:t.clientX,y:t.clientY}}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchLook=null);
+
+// Collision helpers: keep the player and vehicle out of building footprints.
+function blockedAt(x,z,radius=0.8){
+  if(Math.abs(x)>285||Math.abs(z)>285)return true;
+  return buildings.some(b=>x>b.x-b.w/2-radius&&x<b.x+b.w/2+radius&&z>b.z-b.d/2-radius&&z<b.z+b.d/2+radius);
+}
+function moveWithCollision(object,dx,dz,radius){
+  const ox=object.position.x,oz=object.position.z;
+  if(!blockedAt(ox+dx,oz,radius))object.position.x=ox+dx;
+  if(!blockedAt(object.position.x,oz+dz,radius))object.position.z=oz+dz;
+}
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
- if(driving){speed+=(forward*.22-speed*.8)*dt*8;car.rotation.y-=turn*dt*1.7*Math.min(1,Math.abs(speed)+.2);car.translateZ(speed*dt*12);speed*=.985;player.position.copy(car.position)}else{player.rotation.y-=turn*dt*2.2;const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);player.position.addScaledVector(dir,dt*9)}
+ if(driving){
+   speed+=(forward*.22-speed*.8)*dt*8;
+   car.rotation.y-=turn*dt*1.7*Math.min(1,Math.abs(speed)+.2);
+   const oldX=car.position.x,oldZ=car.position.z;
+   car.translateZ(speed*dt*12);
+   if(blockedAt(car.position.x,car.position.z,1.8)){car.position.x=oldX;car.position.z=oldZ;speed=0}
+   speed*=.985;player.position.copy(car.position);
+ }else{
+   player.rotation.y-=turn*dt*2.2;
+   const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);
+   moveWithCollision(player,dir.x*dt*9,dir.z*dt*9,.7);
+ }
  const target=driving?car:player;const dist=third?9:3.2;const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
