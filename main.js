@@ -37,7 +37,15 @@ for(let i=-170;i<=170;i+=15){tree(i,-12);tree(i,12);tree(-12,i);tree(12,i)}
 const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x263c50));body.position.y=1.25;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat(0x9b704f));head.position.y=2.25;player.add(head);player.position.set(8,0,28);scene.add(player);
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
 let driving=false,third=true,yaw=0,pitch=.18,speed=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleDrive()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function toggleDrive(){driving=!driving;document.querySelector('#mode').textContent='MODE: '+(driving?'DRIVE':'WALK');document.querySelector('#toast').textContent=driving?'Driving mode':'Walking mode';}
+function toggleDrive(){
+ if(!driving){
+   const distance=player.position.distanceTo(car.position);
+   if(distance>8){document.querySelector('#toast').textContent='Walk closer to the car first';return;}
+   driving=true;speed=0;
+ }else{driving=false;player.position.copy(car.position);speed=0;}
+ document.querySelector('#mode').textContent='MODE: '+(driving?'DRIVE':'WALK');
+ document.querySelector('#toast').textContent=driving?'You entered the car':'You left the car';
+}
 document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
