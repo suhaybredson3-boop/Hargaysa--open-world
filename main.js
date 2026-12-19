@@ -1,3 +1,4 @@
+import { setupWorldLife } from './world-life.js';
 import { setupConstruction } from './construction.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -94,6 +95,7 @@ function drawMinimap(){
 }
 
 setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
+setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
