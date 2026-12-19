@@ -131,7 +131,7 @@ export function setupMiGMonument({THREE, scene, player, camera, renderer}) {
   button('READ HISTORY',()=>{if(distanceToPlayer()<23){plaque.style.display='block';if(stage===1)complete();}else{waypoint();}});
   button('PHOTO MODE',()=>{photoMode=!photoMode;document.body.style.cursor=photoMode?'crosshair':'default';const toast=document.querySelector('#toast');if(toast)toast.textContent=photoMode?'Photo mode: drag to orbit, tap PHOTO to capture':'Photo mode off';});
   button('PHOTO',()=>{if(!photoMode){photoMode=true;}photoCount++;if(stage===2)complete();const toast=document.querySelector('#toast');if(toast)toast.textContent='Photo captured in game · '+photoCount;});
-  button('DAY / NIGHT',()=>{night=!night;scene.background=new THREE.Color(night?0x101b31:0x9bc9e5);scene.fog.color.copy(scene.background);scene.traverse(o=>{if(o.isDirectionalLight)o.intensity=night?.28:2.1;});});
+  button('DAY / NIGHT',()=>{night=!night;scene.background=new THREE.Color(night?0x101b31:0x9bc9e5);scene.fog.color.copy(scene.background);scene.traverse(o=>{if(o.isDirectionalLight)o.intensity=night ? 0.28 : 2.1;});});
   renderMission();waypoint();
   // Collision: prevent walking/driving through the plinth and aircraft footprint.
   function collides(x,z,r=.8){
