@@ -111,29 +111,46 @@ const entryMarkers=entryPoints.map(p=>{
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.7,2.2,24),new THREE.MeshBasicMaterial({color:0x36d978,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.16,p.z);scene.add(ring);return ring;
 });
+function nearbyInteraction(){
+  if(insideBuilding)return {kind:'exit',label:'EXIT BUILDING'};
+  if(driving)return {kind:'exit-car',label:'EXIT VEHICLE'};
+  const buildingIndex=entryPoints.findIndex(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<6);
+  if(buildingIndex>=0)return {kind:'building',label:'ENTER '+entryPoints[buildingIndex].name,buildingIndex};
+  const carDistance=Math.hypot(player.position.x-car.position.x,player.position.z-car.position.z);
+  if(carDistance<6.5)return {kind:'car',label:'ENTER VEHICLE'};
+  return null;
+}
 function interact(){
+  const nearby=nearbyInteraction();
+  if(!nearby)return;
+  if(nearby.kind==='exit'||nearby.kind==='exit-car'){toggleDriveOrBuildingExit();return;}
+  if(nearby.kind==='car'){toggleDrive();return;}
+  if(nearby.kind==='building'){
+    const entry=entryPoints[nearby.buildingIndex];
+    returnPosition=player.position.clone();insideBuilding=entry;
+    player.position.set(0,insideBuilding.roomY,0);
+    player.rotation.y=0;
+    document.querySelector('#toast').textContent='Inside '+insideBuilding.name+' · Press EXIT BUILDING to leave';
+  }
+}
+function toggleDriveOrBuildingExit(){
   if(driving){toggleDrive();return;}
   if(insideBuilding){
     player.position.copy(returnPosition);insideBuilding=null;returnPosition=null;
     document.querySelector('#toast').textContent='You left the building';
-    return;
-  }
-  const index=entryPoints.findIndex(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<5);
-  if(index>=0){
-    returnPosition=player.position.clone();insideBuilding=entryPoints[index];
-    player.position.set(0,insideBuilding.roomY,0);
-    player.rotation.y=0;
-    document.querySelector('#toast').textContent='Inside '+insideBuilding.name+' · Press E to exit';
-  }else{
-    toggleDrive();
   }
 }
-
 const interactButton=document.createElement('button');
-interactButton.textContent='INTERACT';
-interactButton.style.cssText='position:fixed;right:14px;bottom:145px;z-index:20;padding:12px 15px;border:0;border-radius:10px;background:#37d67a;color:#10251a;font-weight:800';
+interactButton.textContent='ENTER VEHICLE';
+interactButton.setAttribute('aria-label','Nearby action');
+interactButton.style.cssText='display:none;position:fixed;right:18px;bottom:150px;z-index:30;min-width:150px;padding:15px 18px;border:2px solid #ffffff55;border-radius:16px;background:linear-gradient(135deg,#25c96b,#087b42);color:#fff;font-size:14px;font-weight:900;letter-spacing:.4px;box-shadow:0 8px 24px #0008';
 interactButton.onclick=interact;
 document.body.appendChild(interactButton);
+function updateInteractionPrompt(){
+  const action=nearbyInteraction();
+  interactButton.style.display=action?'block':'none';
+  if(action)interactButton.textContent=action.label;
+}
 document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
@@ -215,7 +232,8 @@ setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
 const gameplay=setupGameplaySystems({THREE,scene,player,buildings,isDriving:()=>driving,npcCount:14});
 const migMonument=setupMiGMonument({THREE,scene,player,camera,renderer});
 monumentCollision=migMonument.collides;
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);gameplay.update(dt);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
+const clock=new THREE.Clock();function animate(){
+  updateInteractionPrompt();requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);gameplay.update(dt);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
    car.rotation.y-=turn*dt*1.7*Math.min(1,Math.abs(speed)+.2);
