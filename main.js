@@ -1,3 +1,4 @@
+import { setupConstruction } from './construction.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,90,330);
@@ -92,6 +93,7 @@ function drawMinimap(){
  c.restore();
 }
 
+setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
