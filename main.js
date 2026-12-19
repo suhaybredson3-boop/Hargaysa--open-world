@@ -140,18 +140,33 @@ stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.p
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
 let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchLook&&e.touches.length===1){const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(t.clientY-touchLook.y)*.003));touchLook={x:t.clientX,y:t.clientY}}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchLook=null);
 
-// Collision helpers: keep the player and vehicle out of building footprints.
+// Collision system: circle-vs-building AABB with small movement steps.
 let monumentCollision = null;
 function blockedAt(x,z,radius=0.8){
   if(insideBuilding)return false;
-  if(Math.abs(x)>285||Math.abs(z)>285)return true;
+  if(Math.abs(x)>285-radius||Math.abs(z)>285-radius)return true;
   if(monumentCollision && monumentCollision(x,z,radius))return true;
-  return buildings.some(b=>x>b.x-b.w/2-radius&&x<b.x+b.w/2+radius&&z>b.z-b.d/2-radius&&z<b.z+b.d/2+radius);
+  return buildings.some(b=>{
+    const minX=b.x-b.w/2,maxX=b.x+b.w/2,minZ=b.z-b.d/2,maxZ=b.z+b.d/2;
+    const nearX=Math.max(minX,Math.min(x,maxX));
+    const nearZ=Math.max(minZ,Math.min(z,maxZ));
+    const dx=x-nearX,dz=z-nearZ;
+    return dx*dx+dz*dz<radius*radius;
+  });
 }
 function moveWithCollision(object,dx,dz,radius){
-  const ox=object.position.x,oz=object.position.z;
-  if(!blockedAt(ox+dx,oz,radius))object.position.x=ox+dx;
-  if(!blockedAt(object.position.x,oz+dz,radius))object.position.z=oz+dz;
+  const distance=Math.hypot(dx,dz);
+  const steps=Math.max(1,Math.ceil(distance/Math.max(.2,radius*.45)));
+  const sx=dx/steps,sz=dz/steps;
+  for(let i=0;i<steps;i++){
+    const nx=object.position.x+sx,nz=object.position.z+sz;
+    if(!blockedAt(nx,object.position.z,radius))object.position.x=nx;
+    if(!blockedAt(object.position.x,nz,radius))object.position.z=nz;
+  }
+}
+function moveVehicleWithCollision(dx,dz){
+  // Use the car's full length as a conservative footprint so its body cannot clip walls.
+  moveWithCollision(car,dx,dz,2.25);
 }
 // GTA-style live minimap: follows the player and shows nearby roads, buildings and vehicle.
 const mapCanvas=document.querySelector('#minimap');
@@ -204,9 +219,11 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
    car.rotation.y-=turn*dt*1.7*Math.min(1,Math.abs(speed)+.2);
-   const oldX=car.position.x,oldZ=car.position.z;
-   car.translateZ(speed*dt*12);
-   if(blockedAt(car.position.x,car.position.z,1.8)){car.position.x=oldX;car.position.z=oldZ;speed=0}
+   const travel=speed*dt*12;
+   const forwardVector=new THREE.Vector3(0,0,-travel).applyQuaternion(car.quaternion);
+   const beforeX=car.position.x,beforeZ=car.position.z;
+   moveVehicleWithCollision(forwardVector.x,forwardVector.z);
+   if(Math.hypot(car.position.x-beforeX,car.position.z-beforeZ)<Math.abs(travel)*.25)speed=0;
    speed*=.985;player.position.copy(car.position);
  }else{
    player.rotation.y-=turn*dt*2.2;
