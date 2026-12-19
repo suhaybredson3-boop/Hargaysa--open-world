@@ -62,6 +62,36 @@ function moveWithCollision(object,dx,dz,radius){
   if(!blockedAt(ox+dx,oz,radius))object.position.x=ox+dx;
   if(!blockedAt(object.position.x,oz+dz,radius))object.position.z=oz+dz;
 }
+// GTA-style live minimap: follows the player and shows nearby roads, buildings and vehicle.
+const mapCanvas=document.querySelector('#minimap');
+const mapCtx=mapCanvas.getContext('2d');
+function drawMinimap(){
+ const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height,cx=w/2,cy=h/2,scale=.72;
+ const target=driving?car:player;
+ c.clearRect(0,0,w,h);
+ c.save();c.beginPath();c.arc(cx,cy,116,0,Math.PI*2);c.clip();
+ c.fillStyle='#59645b';c.fillRect(0,0,w,h);
+ c.save();c.translate(cx,cy);c.scale(scale,scale);
+ // Nearby city blocks and buildings, in player-relative coordinates.
+ c.fillStyle='#a99c80';
+ for(const b of buildings){const x=b.x-target.position.x,z=b.z-target.position.z;if(Math.abs(x)>155||Math.abs(z)>155)continue;c.fillRect(x-b.w/2,-z-b.d/2,b.w,b.d)}
+ // Street grid: broad asphalt roads every 60 world units.
+ c.fillStyle='#30383a';
+ for(let p=-300;p<=300;p+=60){const x=p-target.position.x,z=p-target.position.z;if(Math.abs(x)<175)c.fillRect(x-9,-190,18,380);if(Math.abs(z)<175)c.fillRect(-190,-z-9,380,18)}
+ // Small road center dashes.
+ c.strokeStyle='#d9d1b7';c.lineWidth=.7;c.setLineDash([5,8]);
+ for(let p=-300;p<=300;p+=60){const x=p-target.position.x,z=p-target.position.z;if(Math.abs(x)<175){c.beginPath();c.moveTo(x,-180);c.lineTo(x,180);c.stroke()}if(Math.abs(z)<175){c.beginPath();c.moveTo(-180,-z);c.lineTo(180,-z);c.stroke()}}
+ c.setLineDash([]);
+ // Car marker when player is walking.
+ if(!driving){const dx=car.position.x-target.position.x,dy=-(car.position.z-target.position.z);c.save();c.translate(dx,dy);c.rotate(-car.rotation.y);c.fillStyle='#f0c35d';c.fillRect(-3,-5,6,10);c.restore()}
+ c.restore();
+ // Player arrow points in the direction the character/car faces.
+ c.save();c.translate(cx,cy);c.rotate(-(driving?car.rotation.y:player.rotation.y));
+ c.fillStyle=driving?'#f4c65e':'#54e5a1';c.strokeStyle='#102019';c.lineWidth=2;
+ c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,5);c.lineTo(-8,9);c.closePath();c.fill();c.stroke();c.restore();
+ c.restore();
+}
+
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
@@ -76,6 +106,6 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
    moveWithCollision(player,dir.x*dt*9,dir.z*dt*9,.7);
  }
  const target=driving?car:player;const dist=third?9:3.2;const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
- globe.rotation.y+=dt*.15;renderer.render(scene,camera)}
+ globe.rotation.y+=dt*.15;drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.querySelector('#loading').style.display='none';
