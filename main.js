@@ -67,6 +67,11 @@ function moveWithCollision(object,dx,dz,radius){
 // GTA-style live minimap: follows the player and shows nearby roads, buildings and vehicle.
 const mapCanvas=document.querySelector('#minimap');
 const mapCtx=mapCanvas.getContext('2d');
+let waypoint=null;
+const waypointLabel=document.createElement('div');
+waypointLabel.style.cssText='position:fixed;top:175px;right:8px;z-index:12;background:#17232e;color:#e9b747;padding:6px;border-radius:8px;font:bold 13px sans-serif;display:none;max-width:45%';
+document.body.appendChild(waypointLabel);
+addEventListener('ztl-waypoint',e=>{waypoint=e.detail;waypointLabel.style.display=waypoint?'block':'none';});
 function drawMinimap(){
  const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height,cx=w/2,cy=h/2,scale=.72;
  const target=driving?car:player;
@@ -86,6 +91,13 @@ function drawMinimap(){
  c.setLineDash([]);
  // Car marker when player is walking.
  if(!driving){const dx=car.position.x-target.position.x,dy=-(car.position.z-target.position.z);c.save();c.translate(dx,dy);c.rotate(-car.rotation.y);c.fillStyle='#f0c35d';c.fillRect(-3,-5,6,10);c.restore()}
+ if(waypoint){
+  const dx=waypoint.x-target.position.x,dz=waypoint.z-target.position.z;
+  const distance=Math.hypot(dx,dz);
+  waypointLabel.textContent=waypoint.label+' · '+Math.round(distance)+' m';
+  if(distance<8){waypoint=null;waypointLabel.style.display='none';}
+  else {const k=Math.min(1,145/distance);c.fillStyle='#ffca42';c.strokeStyle='#17232e';c.lineWidth=2;c.beginPath();c.arc(dx*k,-dz*k,5,0,Math.PI*2);c.fill();c.stroke();}
+ }
  c.restore();
  // Player arrow points in the direction the character/car faces.
  c.save();c.translate(cx,cy);c.rotate(-(driving?car.rotation.y:player.rotation.y));
