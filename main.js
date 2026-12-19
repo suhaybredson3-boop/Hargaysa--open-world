@@ -55,8 +55,8 @@ const interiorRooms=[];
 let insideBuilding=null,returnPosition=null;
 const entryPoints=[
   {name:'Nova Hospital',x:-28,z:-22,roomY:100,type:'hospital'},
-  {name:'City Hall',x:35,z:36,roomY:114,type:'office'},
-  {name:'Grand Mall',x:86,z:-19,roomY:128,type:'mall'}
+  {name:'City Hall',x:35,z:40,roomY:114,type:'office'},
+  {name:'Grand Mall',x:86,z:-26,roomY:128,type:'mall'}
 ];
 function makeInterior(entry,index){
   const y=entry.roomY,group=new THREE.Group();scene.add(group);
@@ -107,6 +107,11 @@ function interact(){
   }
 }
 
+const interactButton=document.createElement('button');
+interactButton.textContent='INTERACT';
+interactButton.style.cssText='position:fixed;right:14px;bottom:145px;z-index:20;padding:12px 15px;border:0;border-radius:10px;background:#37d67a;color:#10251a;font-weight:800';
+interactButton.onclick=interact;
+document.body.appendChild(interactButton);
 document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
