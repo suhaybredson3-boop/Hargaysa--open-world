@@ -10,6 +10,7 @@
   <img src="assets/zero-to-legend-logo.svg" alt="ZERO TO LEGEND — Open World Life Simulation" />
   <span>LOADING LEGEND CITY…</span>
 </div>
+<div id="start-screen"><div class="start-card"><div class="start-logo">ZERO TO LEGEND</div><p>LEGEND CITY · OPEN WORLD</p><button id="start-play">PLAY GAME</button><small>Taabo PLAY si aad magaalada u gasho</small></div></div>
 <div id="hud">
   <div class="brand"><strong>ZERO TO LEGEND</strong><span>LEGEND CITY · OPEN WORLD</span></div>
   <div class="help">WASD / ARROWS · DRAG TO LOOK · MOBILE JOYSTICK</div>
@@ -22,5 +23,6 @@
   <div class="actions"><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="reset">RESET</button></div>
 </div>
 <div id="toast">Start with nothing. Build your legend.</div>
+<script>document.getElementById("start-play").addEventListener("click",function(){document.getElementById("start-screen").classList.add("hidden");});</script>
 <script type="module" src="main.js"></script>
 </body></html>
