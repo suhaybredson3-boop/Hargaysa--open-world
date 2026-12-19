@@ -31,7 +31,7 @@ function message(s){ui.replaceChildren();const p=document.createElement('p');p.t
 function close(){panel=false;shown='';ui.style.display='none';}
 function talk(p){panel=true;message(p.role+': Soo dhawoow! Ma rabtaa shaqada: '+p.task+'?');btn('Haa',()=>{active=p;close();});btn('Maya',close);}
 const travel=document.createElement('button');travel.textContent='Goobaha';travel.style.cssText='position:fixed;z-index:15;top:135px;right:8px;background:#e9b747;color:#17212a;padding:7px;border:0;border-radius:8px';document.body.appendChild(travel);
-travel.onclick=()=>{if(isDriving())return;panel=true;message('Goobaha — safar tijaabo ah');for(const p of places)btn(p.city+' · '+p.name,()=>{player.position.set(p.x,0,p.z+7);close();});btn('Xir',close);};
+travel.onclick=()=>{panel=true;message('Goobaha — dooro meesha aad u socoto');for(const p of places)btn(p.city+' · '+p.name,()=>{window.dispatchEvent(new CustomEvent('ztl-waypoint',{detail:{x:p.x,z:p.z,label:p.city+' · '+p.name}}));close();});btn('Jooji calaamadda',()=>{window.dispatchEvent(new CustomEvent('ztl-waypoint',{detail:null}));close();});btn('Xir',close);};
 setInterval(()=>{if(isDriving()){if(!panel){shown='';ui.style.display='none';}return;}
 if(panel)return;
 const p=places.find(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<3.5);
