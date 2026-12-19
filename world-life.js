@@ -9,7 +9,10 @@ export function setupWorldLife({THREE,scene,player,buildings,isDriving}){
     ['Business District','Grand Hotel','Soo-dhoweeye','Qolalka iyo diiwaanka martida hubi',18,75000],
     ['Airport District','Skyline Airport','Shaqaale','Agabka rakaabka diyaari',20,90000],
     ['Green Valley','Green Valley Mall','Shaqaale','Alaabta dukaanka dhig oo qiimayaasha hubi',19,80000],
-    ['Eastside','Metro Construction','Shaqaale dhisme','Qalabka kala saar oo goobta nadiifi',22,90000]
+    ['Eastside','Metro Construction','Shaqaale dhisme','Qalabka kala saar oo goobta nadiifi',22,90000],
+    ['Westside','Legend Police Station','Kaaliye xafiis','Diiwaanka iyo waraaqaha saldhigga habee',18,70000],
+    ['South District','City Fire Station','Shaqaale xarun','Qalabka badbaadada hubi oo diyaari',20,85000],
+    ['Motor District','Legend Auto Workshop','Kaaliye makaanik','Qalabka garaashka kala saar oo gaadhiga hubi',24,100000]
   ];
   const mat=c=>new THREE.MeshStandardMaterial({color:c});
   const wall=mat(0xd8c4a4),roof=mat(0x777f82),cloth=mat(0x465c70),skin=mat(0x895b43);
