@@ -20,14 +20,14 @@ You can also deploy the repository with GitHub Pages or Vercel.
 
 ## MiG-17 War Memorial landmark
 
-The Hargeisa MiG-17 War Memorial is now added as a procedural, offline-built Three.js landmark in `mig-monument.js`. It includes a detailed low-poly aircraft assembly (fuselage, swept wings, tail, cockpit, intake/exhaust, landing gear and markings), a stepped concrete plinth, plaque, small plaza details, waypoint, proximity collision and a three-step sightseeing mission. The mission reward is credited to the existing world money balance.
+The Hargeisa MiG-17 War Memorial is now added as a procedural Three.js landmark whose geometry is generated locally at runtime in `mig-monument.js`. It includes a detailed low-poly aircraft assembly (fuselage, swept wings, tail, cockpit, intake/exhaust, landing gear and markings), a stepped concrete plinth, plaque, small plaza details, waypoint, proximity collision and a three-step sightseeing mission. The mission reward is credited to the existing world money balance.
 
 - Approach the landmark and follow the on-screen sightseeing objectives.
 - Use WAYPOINT to show the landmark on the minimap.
 - READ HISTORY opens the information plaque when nearby.
 - PHOTO MODE uses the existing orbit camera; PHOTO saves a PNG screenshot from the game canvas.
 - DAY / NIGHT switches the scene lighting and sky.
-- All landmark geometry is generated locally in JavaScript; no external 3D model or texture download is required.
+- All landmark geometry is generated locally in JavaScript; no external 3D model or texture download is required. The existing game still imports Three.js from jsDelivr, so the full game is not yet fully offline; that pre-existing library dependency must be vendored locally in a separate step.
 
 The model is a proportioned procedural game recreation informed by public photographs, not a photogrammetry scan or surveyed 1:1 replica. The reference images establish the monument identity and MiG-17 type; fine surface markings and exact site measurements remain approximate.
 
