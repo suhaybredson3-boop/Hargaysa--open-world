@@ -1,13 +1,13 @@
 // Civilian jobs and regional travel prototype
 export function setupWorldLife({THREE,scene,player,buildings,isDriving}){
 const root=new THREE.Group();scene.add(root);
-const jobs=[['Hargeysa','Dukaan','Iibiye','Alaabta habee',10],['Hargeysa','Isbitaal','Soo-dhoweeye','Diiwaanka habee',15],['Hargeysa','Degmada','Shaqaale','Diiwaanka habee',12],['Hargeysa','Xarunta adeegga','Soo-dhoweeye','Agabka tirso',12],['Berbera','Deked','Shaqaale','Badeecadda tirso',18],['Burco','Suuq','Ganacsade','Alaabta kala saar',14],['Boorama','Beer','Beeraley','Dalagga ururi',14],['Ceerigaabo','Xarunta adeegga','Shaqaale','Agabka diyaari',15],['Gabiley','Beer','Beeraley','Dalagga kala saar',13],['Oodweyne','Suuq','Ganacsade','Alaabta habee',13],['Sheekh','Xarunta adeegga','Shaqaale','Agabka diyaari',13]];
+const jobs=[['Hargeysa','Dukaan','Iibiye','Alaabta habee oo shelf-yada kala hagaaji',10,30000],['Hargeysa','Isbitaal','Soo-dhoweeye','Diiwaanka bukaannada habee',15,45000],['Hargeysa','Degmada','Shaqaale','Faylasha iyo waraaqaha kala saar',12,40000],['Hargeysa','Xarunta adeegga','Farsamo-yaqaan','Agabka hubi oo diyaari',14,60000],['Hargeysa','Suuqa Waaheen','Ganacsade','Alaabta tirso oo sanduuqyada habee',16,60000],['Hargeysa','Deero Mall','Shaqaale','Alaabta dukaanka dhig oo qiimayaasha hubi',18,75000],['Hargeysa','Huteel','Soo-dhoweeye','Qolalka iyo diiwaanka martida hubi',15,60000],['Hargeysa','Goob dhisme','Shaqaale dhisme','Qalabka kala saar oo goobta nadiifi',20,90000]];
 const mat=c=>new THREE.MeshStandardMaterial({color:c});
 const wall=mat(0xd8c4a4),roof=mat(0x777f82),cloth=mat(0x465c70),skin=mat(0x895b43);
 function box(w,h,d,m,x,y,z,parent=root){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);parent.add(o);}
 const places=[];
 let cursor=0;
-for(const [city,name,role,task,pay] of jobs){
+for(const [city,name,role,task,pay,duration] of jobs){
 let spot=null;
 while(cursor<484&&!spot){let n=cursor++,x=-260+n%22*24,z=-260+Math.floor(n/22)*24;
 if(buildings.some(b=>Math.abs(x-b.x)<b.w/2+7&&Math.abs(z-b.z)<b.d/2+7))continue;
@@ -21,7 +21,7 @@ for(const [dx,dz,w,d] of [[0,-4.8,10,.35],[-4.8,0,.35,9.6],[4.8,0,.35,9.6]])buil
 box(.85,1.25,.5,cloth,x,.15,z);box(.7,.65,.65,cloth,x,1.4,z);box(.42,.35,.06,skin,x,1.55,z+.34);
 const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.15,32),new THREE.MeshBasicMaterial({color:0x328cff,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.set(x,.19,z+6.5);root.add(ring);
-places.push({x,z,city,name,role,task,pay,ring});}
+places.push({x,z,city,name,role,task,pay,duration,ring});}
 const ui=document.createElement('div');ui.style.cssText='position:fixed;z-index:30;bottom:25%;left:50%;transform:translateX(-50%);width:min(320px,85%);background:#17232e;color:white;padding:12px;border-radius:12px;font:15px sans-serif;text-align:center;display:none';document.body.appendChild(ui);
 const hud=document.createElement('div');hud.style.cssText='position:fixed;top:95px;right:8px;z-index:10;background:#17232e;color:#ffd46b;padding:6px;border-radius:8px;font:bold 14px sans-serif';document.body.appendChild(hud);
 let balance=0,active=null,panel=false,shown='';
@@ -41,7 +41,7 @@ const p=places.find(p=>Math.hypot(player.position.x-p.x,player.position.z-(p.z+6
 if(!p){working=null;inside=false;if(!panel)ui.style.display='none';return;}
 if(!inside){inside=true;working=p;started=Date.now();}
 if(working!==p)return;
-const remaining=Math.max(0,Math.ceil((5000-(Date.now()-started))/1000));
+const remaining=Math.max(0,Math.ceil((p.duration-(Date.now()-started))/1000));
 if(remaining>0){message(p.task+' — '+remaining+'s');}
 else {balance+=p.pay;save();working=null;message('Shaqadii waa dhammaatay! +$'+p.pay);setTimeout(()=>{if(!working)ui.style.display='none';},2500);}
 },250);
