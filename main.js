@@ -39,7 +39,7 @@ for(let i=-170;i<=170;i+=15){tree(i,-12);tree(i,12);tree(-12,i);tree(12,i)}
 // Player capsule
 const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x263c50));body.position.y=1.25;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat(0x9b704f));head.position.y=2.25;player.add(head);player.position.set(8,0,28);scene.add(player);
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
-let driving=false,third=true,yaw=0,pitch=.18,speed=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleDrive()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let driving=false,third=true,yaw=0,pitch=.18,speed=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function toggleDrive(){
  if(!driving){
    const distance=player.position.distanceTo(car.position);
@@ -49,6 +49,64 @@ function toggleDrive(){
  document.querySelector('#mode').textContent='MODE: '+(driving?'DRIVE':'WALK');
  document.querySelector('#toast').textContent=driving?'You entered the car':'You left the car';
 }
+
+// Important buildings have simple walkable interiors. Press E at the entrance to enter/exit.
+const interiorRooms=[];
+let insideBuilding=null,returnPosition=null;
+const entryPoints=[
+  {name:'Nova Hospital',x:-28,z:-22,roomY:100,type:'hospital'},
+  {name:'City Hall',x:35,z:36,roomY:114,type:'office'},
+  {name:'Grand Mall',x:86,z:-19,roomY:128,type:'mall'}
+];
+function makeInterior(entry,index){
+  const y=entry.roomY,group=new THREE.Group();scene.add(group);
+  const floorMat=mat(0xbab8ae),wallMat=mat(0xe4e0d6),dark=mat(0x53616a),wood=mat(0x805b3c);
+  function part(w,h,d,m,x,yy,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,yy+h/2,z);group.add(o);return o;}
+  part(18,.35,16,floorMat,0,y,0);
+  part(18,5,.35,wallMat,0,y,-8);part(18,5,.35,wallMat,0,y,8);
+  part(.35,5,16,wallMat,-9,y,0);part(.35,5,16,wallMat,9,y,0);
+  part(18,.3,16,wallMat,0,y+5,0);
+  // Reception desk and a few simple interior props.
+  part(5,1.1,1.1,wood,0,y, -4.8);
+  part(1.2,1.4,1.2,dark,-5,y,-5.5);part(1.2,1.4,1.2,dark,5,y,-5.5);
+  if(entry.type==='hospital'){
+    for(const x of [-4,4]){part(3,.35,1.6,white,x,y,-1.5);part(.25,.8,.25,wood,x-1.2,y,-1.5);part(.25,.8,.25,wood,x+1.2,y,-1.5);}
+    part(2,1.4,.15,mat(0x4d9bb2),0,y,7.7);
+  }else if(entry.type==='office'){
+    for(const x of [-5,0,5]){part(2.4,.15,1.2,wood,x,y,-1);part(.12,1.1,.12,dark,x-1,y,-1);part(.12,1.1,.12,dark,x+1,y,-1);}
+    part(4,2,.12,mat(0x6c9b75),0,y+1,7.7);
+  }else{
+    for(const x of [-5,0,5])for(const z of [-1,3]){part(2,.18,1.2,wood,x,y,z);part(.7,.8,.7,mat(0x477f99),x,y+.18,z);}
+    part(4,1.5,.15,mat(0xe5b64d),0,y+1,7.7);
+  }
+  // Green exit marker, placed beside the entrance.
+  const marker=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.12,16),new THREE.MeshBasicMaterial({color:0x37d67a}));
+  marker.position.set(0,y+.1,6.2);group.add(marker);
+  interiorRooms.push(group);
+}
+entryPoints.forEach(makeInterior);
+const entryMarkers=entryPoints.map(p=>{
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.7,2.2,24),new THREE.MeshBasicMaterial({color:0x36d978,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.16,p.z);scene.add(ring);return ring;
+});
+function interact(){
+  if(driving){toggleDrive();return;}
+  if(insideBuilding){
+    player.position.copy(returnPosition);insideBuilding=null;returnPosition=null;
+    document.querySelector('#toast').textContent='You left the building';
+    return;
+  }
+  const index=entryPoints.findIndex(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<5);
+  if(index>=0){
+    returnPosition=player.position.clone();insideBuilding=entryPoints[index];
+    player.position.set(0,insideBuilding.roomY,0);
+    player.rotation.y=0;
+    document.querySelector('#toast').textContent='Inside '+insideBuilding.name+' · Press E to exit';
+  }else{
+    toggleDrive();
+  }
+}
+
 document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
@@ -58,6 +116,7 @@ let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.to
 // Collision helpers: keep the player and vehicle out of building footprints.
 let monumentCollision = null;
 function blockedAt(x,z,radius=0.8){
+  if(insideBuilding)return false;
   if(Math.abs(x)>285||Math.abs(z)>285)return true;
   if(monumentCollision && monumentCollision(x,z,radius))return true;
   return buildings.some(b=>x>b.x-b.w/2-radius&&x<b.x+b.w/2+radius&&z>b.z-b.d/2-radius&&z<b.z+b.d/2+radius);
@@ -126,7 +185,7 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
    const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);
    moveWithCollision(player,dir.x*dt*9,dir.z*dt*9,.7);
  }
- const target=driving?car:player;const dist=third?9:3.2;const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
+ const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.querySelector('#loading').style.display='none';
