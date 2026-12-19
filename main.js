@@ -1,4 +1,5 @@
 import { setupWorldLife } from './world-life.js';
+import { setupGameplaySystems } from './gameplay-systems.js';
 import { setupConstruction } from './construction.js';
 import { setupMiGMonument } from './mig-monument.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -196,9 +197,10 @@ function drawMinimap(){
 
 setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
 setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
+const gameplay=setupGameplaySystems({THREE,scene,player,buildings,isDriving:()=>driving,npcCount:14});
 const migMonument=setupMiGMonument({THREE,scene,player,camera,renderer});
 monumentCollision=migMonument.collides;
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);gameplay.update(dt);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
    car.rotation.y-=turn*dt*1.7*Math.min(1,Math.abs(speed)+.2);
