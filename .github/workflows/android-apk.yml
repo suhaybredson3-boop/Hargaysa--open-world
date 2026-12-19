@@ -1,0 +1,65 @@
+name: Build ZERO TO LEGEND Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'main.js'
+      - 'world-life.js'
+      - 'construction.js'
+      - 'mig-monument.js'
+      - 'gameplay-systems.js'
+      - 'npc-citizens.js'
+      - 'jobs-expanded.js'
+      - 'missions.js'
+      - 'player-profile.js'
+      - 'progression.js'
+      - 'index.html'
+      - 'style.css'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install game bundler and local Three.js
+        run: npm install
+
+      - name: Bundle offline game assets
+        run: npm run build:android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZERO-TO-LEGEND-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
