@@ -85,6 +85,27 @@ function makeInterior(entry,index){
   interiorRooms.push(group);
 }
 entryPoints.forEach(makeInterior);
+
+// Clearly marked building entrances and soft interior lighting.
+function makeSign(textValue,x,y,z){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#102b35';ctx.fillRect(0,0,512,128);
+  ctx.strokeStyle='#48d58a';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);
+  ctx.fillStyle='#ffffff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(textValue,256,64);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,2.25),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+  sign.position.set(x,y,z);scene.add(sign);
+}
+makeSign('NOVA HOSPITAL',-28,4.2,-20.8);
+makeSign('CITY HALL',35,4.2,41.8);
+makeSign('GRAND MALL',86,4.2,-24.8);
+for(const room of interiorRooms){
+  const light=new THREE.PointLight(0xffe6bd,18,32,2);
+  light.position.set(0,room.position.y+4,0);room.add(light);
+}
+
 const entryMarkers=entryPoints.map(p=>{
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.7,2.2,24),new THREE.MeshBasicMaterial({color:0x36d978,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.16,p.z);scene.add(ring);return ring;
