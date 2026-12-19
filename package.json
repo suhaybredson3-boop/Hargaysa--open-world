@@ -1,0 +1,15 @@
+{
+  "name": "zero-to-legend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZERO TO LEGEND LEGEND CITY Android offline game build",
+  "scripts": {
+    "build:android": "node scripts/build-android.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}
