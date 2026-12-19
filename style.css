@@ -8,3 +8,15 @@
 @media(max-width:600px){#minimap-wrap{left:10px;bottom:10px;width:124px;height:145px}#minimap{width:124px;height:124px}.map-label{font-size:8px}}
 
 #start-screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(145deg,#10212def,#172a31ef);color:#fff}#start-screen.hidden{display:none}.start-card{text-align:center;padding:28px 24px;border:1px solid #d5ad61;border-radius:20px;background:#14242ddd;box-shadow:0 14px 40px #0008;min-width:260px}.start-logo{font-size:clamp(24px,7vw,38px);font-weight:900;letter-spacing:2px;color:#f1d18a}.start-card p{font-size:12px;letter-spacing:2px;color:#b9c8c8}.start-card button{margin:24px auto 12px;display:block;border:0;border-radius:12px;padding:16px 34px;background:#28b978;color:#09251a;font-size:17px;font-weight:900;letter-spacing:1px;min-width:190px}.start-card small{color:#d3dddd;font-size:11px}
+/* Mobile controls: movement left, action buttons right; keep map clear. */
+#minimap-wrap{top:12px;left:12px;bottom:auto;width:124px;height:145px}
+#minimap{width:124px;height:124px}
+#mobile{bottom:16px;left:0;right:0;padding:0 16px;align-items:flex-end}
+#stick{width:112px;height:112px;flex:0 0 112px}
+.actions{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.actions button{min-width:92px;min-height:43px;padding:10px 12px;font-size:11px}
+#drive{display:none!important}
+#camera,#reset{display:block}
+#minimap-wrap{z-index:5}
+#mobile{z-index:8}
+@media(max-width:600px){#minimap-wrap{top:8px;left:8px;width:106px;height:124px}#minimap{width:106px;height:106px}#stick{width:100px;height:100px;flex-basis:100px}#mobile{padding:0 12px;bottom:12px}.actions button{min-width:82px;min-height:40px}}
