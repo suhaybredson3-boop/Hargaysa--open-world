@@ -1,5 +1,6 @@
 import { setupWorldLife } from './world-life.js';
 import { setupConstruction } from './construction.js';
+import { setupMiGMonument } from './mig-monument.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,90,330);
@@ -55,8 +56,10 @@ let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointer
 let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchLook&&e.touches.length===1){const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(t.clientY-touchLook.y)*.003));touchLook={x:t.clientX,y:t.clientY}}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchLook=null);
 
 // Collision helpers: keep the player and vehicle out of building footprints.
+let monumentCollision = null;
 function blockedAt(x,z,radius=0.8){
   if(Math.abs(x)>285||Math.abs(z)>285)return true;
+  if(monumentCollision && monumentCollision(x,z,radius))return true;
   return buildings.some(b=>x>b.x-b.w/2-radius&&x<b.x+b.w/2+radius&&z>b.z-b.d/2-radius&&z<b.z+b.d/2+radius);
 }
 function moveWithCollision(object,dx,dz,radius){
@@ -108,6 +111,8 @@ function drawMinimap(){
 
 setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
 setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
+const migMonument=setupMiGMonument({THREE,scene,player,camera,renderer});
+monumentCollision=migMonument.collides;
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
    speed+=(forward*.22-speed*.8)*dt*8;
@@ -122,6 +127,6 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
    moveWithCollision(player,dir.x*dt*9,dir.z*dt*9,.7);
  }
  const target=driving?car:player;const dist=third?9:3.2;const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
- globe.rotation.y+=dt*.15;drawMinimap();renderer.render(scene,camera)}
+ globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.querySelector('#loading').style.display='none';
