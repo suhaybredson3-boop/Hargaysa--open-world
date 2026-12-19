@@ -19,14 +19,7 @@ await build({
     name: 'resolve-three-cdn-to-local-package',
     setup(buildApi) {
       buildApi.onResolve({ filter: /^https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.js$/ }, () => ({
-        path: 'three',
-        namespace: 'npm-three'
-      }));
-      buildApi.onResolve({ filter: /.*/, namespace: 'npm-three' }, () => ({ path: 'three' }));
-      buildApi.onLoad({ filter: /.*/, namespace: 'npm-three' }, async () => ({
-        contents: "export * from 'three';",
-        loader: 'js',
-        resolveDir: root
+        path: path.join(root, 'node_modules/three/build/three.module.js')
       }));
     }
   }]
