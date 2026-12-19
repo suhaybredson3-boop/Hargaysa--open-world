@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
 
         setContentView(gameView);
-        gameView.loadUrl("file:///android_asset/game/index.html");
+        gameView.loadUrl("file:///android_asset/game/home.html");
     }
 
     @Override
