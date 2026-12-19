@@ -6,3 +6,5 @@
 #minimap{width:154px;height:154px;border-radius:50%;border:3px solid #d9b56c;box-shadow:0 3px 14px #000b;background:#18221f}
 .map-label{font-size:9px;letter-spacing:2px;font-weight:800;color:#f2d79d;text-shadow:0 2px 4px #000;background:#142019d9;padding:4px 9px;border-radius:10px}
 @media(max-width:600px){#minimap-wrap{left:10px;bottom:10px;width:124px;height:145px}#minimap{width:124px;height:124px}.map-label{font-size:8px}}
+
+#start-screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(145deg,#10212def,#172a31ef);color:#fff}#start-screen.hidden{display:none}.start-card{text-align:center;padding:28px 24px;border:1px solid #d5ad61;border-radius:20px;background:#14242ddd;box-shadow:0 14px 40px #0008;min-width:260px}.start-logo{font-size:clamp(24px,7vw,38px);font-weight:900;letter-spacing:2px;color:#f1d18a}.start-card p{font-size:12px;letter-spacing:2px;color:#b9c8c8}.start-card button{margin:24px auto 12px;display:block;border:0;border-radius:12px;padding:16px 34px;background:#28b978;color:#09251a;font-size:17px;font-weight:900;letter-spacing:1px;min-width:190px}.start-card small{color:#d3dddd;font-size:11px}
