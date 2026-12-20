@@ -2,14 +2,21 @@ import { setupWorldLife } from './world-life.js';
 import { setupGameplaySystems } from './gameplay-systems.js';
 import { setupConstruction } from './construction.js';
 import { setupMiGMonument } from './mig-monument.js';
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,90,330);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);
+function resizeGameRenderer(){
+  const cssW=innerWidth,cssH=innerHeight;
+  const scale=Math.min(2,1280/Math.max(cssW,cssH),720/Math.min(cssW,cssH));
+  renderer.setSize(Math.max(1,Math.round(cssW*scale)),Math.max(1,Math.round(cssH*scale)),false);
+}
+resizeGameRenderer();
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9efff,0x806b52,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-70,110,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -422,6 +429,7 @@ const clock=new THREE.Clock();function animate(){
    setBone('RightForeArm',jumpPose?-.25:0);
    setBone('Spine',moving?Math.abs(swing)*.025:Math.sin(t*1.5)*.012);
    setBone('Spine1',moving?Math.abs(swing)*.018:0);
+   setBone('Spine2',moving?Math.abs(swing)*.012:0);
    setBone('Head',0,Math.sin(t*.8)*.025,0);
    characterRoot.position.y=airborne?0:Math.abs(swing)*.018;
  }else if(!characterRoot){
@@ -432,5 +440,5 @@ const clock=new THREE.Clock();function animate(){
  }
  const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();resizeGameRenderer()});
 document.querySelector('#loading').style.display='none';
