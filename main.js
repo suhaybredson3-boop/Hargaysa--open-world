@@ -40,7 +40,32 @@ for(let i=-170;i<=170;i+=15){tree(i,-12);tree(i,12);tree(-12,i);tree(12,i)}
 // Player capsule
 const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x263c50));body.position.y=1.25;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat(0x9b704f));head.position.y=2.25;player.add(head);player.position.set(8,0,28);scene.add(player);
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
-let driving=false,third=true,yaw=0,pitch=.18,speed=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let driving=false,third=true,yaw=0,pitch=.18,speed=0;
+let sprintHeld=false,jumpVelocity=0,grounded=true;
+const keys={};
+function jump(){
+ if(!driving && !insideBuilding && grounded){
+   jumpVelocity=7.2;grounded=false;
+   document.querySelector('#toast').textContent='Jump';
+ }
+}
+addEventListener('keydown',e=>{
+ const key=e.key.toLowerCase();keys[key]=true;
+ if(key==='e')interact();
+ if(key===' '){e.preventDefault();jump();}
+ if(key==='shift')sprintHeld=true;
+});
+addEventListener('keyup',e=>{
+ const key=e.key.toLowerCase();keys[key]=false;
+ if(key==='shift')sprintHeld=false;
+});
+const sprintButton=document.querySelector('#sprint');
+const jumpButton=document.querySelector('#jump');
+if(sprintButton){
+ sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintButton.classList.add('active');});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])sprintButton.addEventListener(type,()=>{sprintHeld=false;sprintButton.classList.remove('active');});
+}
+if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 function toggleDrive(){
  if(!driving){
    const distance=player.position.distanceTo(car.position);
@@ -151,7 +176,7 @@ function updateInteractionPrompt(){
   interactButton.style.display=action?'block':'none';
   if(action)interactButton.textContent=action.label;
 }
-document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
+document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
@@ -246,7 +271,14 @@ const clock=new THREE.Clock();function animate(){
  }else{
    player.rotation.y-=turn*dt*2.2;
    const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);
-   moveWithCollision(player,dir.x*dt*9,dir.z*dt*9,.7);
+   if(dir.lengthSq()>1)dir.normalize();
+   const walkSpeed=sprintHeld?15:9;
+   moveWithCollision(player,dir.x*dt*walkSpeed,dir.z*dt*walkSpeed,.7);
+   if(!insideBuilding){
+     jumpVelocity-=18*dt;
+     player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);
+     if(player.position.y===0){jumpVelocity=0;grounded=true;}
+   }
  }
  const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
