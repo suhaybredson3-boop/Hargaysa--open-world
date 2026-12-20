@@ -27,7 +27,8 @@ await build({
 
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const offlineHtml = html.replace('<script type="module" src="main.js"></script>', '<script src="main.bundle.js"></script>');
-await writeFile(path.join(assets, 'index.html'), offlineHtml);\nawait cp(path.join(root, 'home.html'), path.join(assets, 'home.html'));
+await writeFile(path.join(assets, 'index.html'), offlineHtml);
+await cp(path.join(root, 'home.html'), path.join(assets, 'home.html'));
 await cp(path.join(root, 'style.css'), path.join(assets, 'style.css'));
 await cp(path.join(root, 'assets'), path.join(assets, 'assets'), { recursive: true });
 console.log('Android offline game assets prepared.');
