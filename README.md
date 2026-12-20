@@ -6,7 +6,7 @@ A mobile-friendly browser game prototype made with Three.js.
 1. Open or download this repository in Acode.
 2. Open `index.html`.
 3. Start Acode's preview / local server (do not open the file as plain text).
-4. Keep an internet connection so the Three.js library can load from jsDelivr.
+4. Browser preview currently loads Three.js from jsDelivr, so it needs internet. The Android APK build bundles Three.js locally for offline play.
 
 You can also deploy the repository with GitHub Pages or Vercel.
 
@@ -15,8 +15,9 @@ You can also deploy the repository with GitHub Pages or Vercel.
 - Drag on the game screen: rotate the camera.
 - DRIVE button: enter the car when standing close to it, or leave it.
 - CAMERA: switch camera distance.
+- Hold SPRINT to run faster; tap JUMP to jump.
 - RESET: return to the starting position.
-- Keyboard: WASD / arrow keys; E to enter or leave the nearby car.
+- Keyboard: WASD / arrow keys; Shift to sprint; Space to jump; E to interact with a nearby car or building.
 
 ## MiG-17 War Memorial landmark
 
