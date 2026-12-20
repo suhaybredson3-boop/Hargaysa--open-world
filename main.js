@@ -3,6 +3,8 @@ import { setupGameplaySystems } from './gameplay-systems.js';
 import { setupConstruction } from './construction.js';
 import { setupMiGMonument } from './mig-monument.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,90,330);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
@@ -70,6 +72,67 @@ humanRig.rightArm=makeLimb(player,shirtMat,.095,.63,.405,1.48,0);
 humanMesh(new THREE.SphereGeometry(.105,10,8),skinMat,humanRig.leftArm,0,-.68,0);
 humanMesh(new THREE.SphereGeometry(.105,10,8),skinMat,humanRig.rightArm,0,-.68,0);
 player.position.set(8,0,28);scene.add(player);
+
+// Load the uploaded GLB character. Keep the procedural human as a safe fallback.
+let characterMixer=null;
+let characterActions={};
+let activeCharacterAction=null;
+let loadedCharacter=null;
+let characterRoot=null;
+let characterHasClips=false;
+const characterLoader=new GLTFLoader();
+characterLoader.load('./assets/model.glb',(gltf)=>{
+  loadedCharacter=gltf.scene;
+  loadedCharacter.traverse((node)=>{
+    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;
+      if(node.material){node.material.side=THREE.FrontSide;}
+    }
+  });
+  const bounds=new THREE.Box3().setFromObject(loadedCharacter);
+  const size=bounds.getSize(new THREE.Vector3());
+  const height=Math.max(size.y,0.001);
+  const scale=1.78/height;
+  loadedCharacter.scale.setScalar(scale);
+  const scaledBounds=new THREE.Box3().setFromObject(loadedCharacter);
+  loadedCharacter.position.y-=scaledBounds.min.y;
+  loadedCharacter.position.x-= (scaledBounds.min.x+scaledBounds.max.x)/2;
+  loadedCharacter.position.z-= (scaledBounds.min.z+scaledBounds.max.z)/2;
+  player.add(loadedCharacter);
+  // Hide the temporary procedural body once the GLB is ready.
+  for(const child of [...player.children])if(child!==loadedCharacter)child.visible=false;
+  characterRoot=loadedCharacter;
+  if(gltf.animations?.length){
+    characterHasClips=true;
+    characterMixer=new THREE.AnimationMixer(loadedCharacter);
+    const choose=(patterns)=>gltf.animations.find(clip=>patterns.some(pattern=>pattern.test(clip.name)));
+    const clips={
+      idle:choose([/idle|stand|breath/i]),
+      walk:choose([/walk|walking/i]),
+      run:choose([/run|jog|sprint/i]),
+      jump:choose([/jump|fall|land/i])
+    };
+    for(const [name,clip] of Object.entries(clips)){
+      if(clip)characterActions[name]=characterMixer.clipAction(clip);
+    }
+    if(!characterActions.idle){
+      const first=gltf.animations[0];
+      characterActions.idle=characterMixer.clipAction(first);
+    }
+    const initial=characterActions.idle;
+    if(initial){initial.reset().fadeIn(.2).play();activeCharacterAction=initial;}
+  }
+  console.info('ZERO TO LEGEND: GLB character loaded',gltf.animations.map(a=>a.name));
+},undefined,(error)=>{
+  console.warn('GLB character could not load; procedural player remains active.',error);
+});
+function playCharacterAction(name){
+  if(!characterMixer||!characterActions[name])return;
+  const next=characterActions[name];
+  if(next===activeCharacterAction)return;
+  next.reset().fadeIn(.18).play();
+  if(activeCharacterAction)activeCharacterAction.fadeOut(.18);
+  activeCharacterAction=next;
+}
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
 let driving=false,third=true,yaw=0,pitch=.18,speed=0;
 let sprintHeld=false,jumpVelocity=0,grounded=true;
@@ -311,12 +374,22 @@ const clock=new THREE.Clock();function animate(){
      if(player.position.y===0){jumpVelocity=0;grounded=true;}
    }
  }
- // Procedural walk cycle for the player character.
+ // Character animation state: idle, walk, run, jump and vehicle mode.
  const moving=!driving&&!insideBuilding&&(Math.abs(forward)>.08||Math.abs(turn)>.08||Math.abs(joy.x)>.08||Math.abs(joy.y)>.08);
- const gait=moving?Math.sin(performance.now()*.012*(sprintHeld?1.45:1)):0;
- humanRig.leftLeg.rotation.x=gait*.58;humanRig.rightLeg.rotation.x=-gait*.58;
- humanRig.leftArm.rotation.x=-gait*.42;humanRig.rightArm.rotation.x=gait*.42;
- humanRig.leftArm.rotation.z=.04;humanRig.rightArm.rotation.z=-.04;
+ const airborne=!driving&&!insideBuilding&&player.position.y>.08;
+ const animationName=airborne?'jump':moving?(sprintHeld?'run':'walk'):'idle';
+ if(characterMixer){
+   playCharacterAction(animationName==='jump'&&!characterActions.jump?'idle':animationName);
+   characterMixer.update(dt);
+   if(characterRoot&&!characterHasClips){
+     characterRoot.position.y=Math.sin(performance.now()*.012)* (moving?.025:.008);
+   }
+ }else{
+   const gait=moving?Math.sin(performance.now()*.012*(sprintHeld?1.45:1)):0;
+   humanRig.leftLeg.rotation.x=gait*.58;humanRig.rightLeg.rotation.x=-gait*.58;
+   humanRig.leftArm.rotation.x=-gait*.42;humanRig.rightArm.rotation.x=gait*.42;
+   humanRig.leftArm.rotation.z=.04;humanRig.rightArm.rotation.z=-.04;
+ }
  const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
