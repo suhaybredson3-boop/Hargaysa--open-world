@@ -274,8 +274,20 @@ function updateInteractionPrompt(){
   if(action)interactButton.textContent=action.label;
 }
 document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
-let joy={x:0,y:0};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let active=false;
-stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/38;joy.y=Math.sin(a)*len/38;knob.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function endJoy(){active=false;joy={x:0,y:0};knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+let joy={x:0,y:0};
+const moveButtons=[
+  ['move-up','w',0,-1],['move-down','s',0,1],
+  ['move-left','a',-1,0],['move-right','d',1,0]
+];
+for(const [id,key,x,y] of moveButtons){
+ const button=document.querySelector('#'+id);
+ if(!button)continue;
+ const press=e=>{e.preventDefault();keys[key]=true;button.classList.add('pressed');};
+ const release=e=>{if(e)e.preventDefault();keys[key]=false;button.classList.remove('pressed');};
+ button.addEventListener('pointerdown',press);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,release);
+ button.addEventListener('contextmenu',e=>e.preventDefault());
+}
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
 let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchLook&&e.touches.length===1){const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch=Math.max(-.05,Math.min(.65,pitch+(t.clientY-touchLook.y)*.003));touchLook={x:t.clientX,y:t.clientY}}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchLook=null);
 
