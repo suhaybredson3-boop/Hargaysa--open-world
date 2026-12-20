@@ -18,7 +18,12 @@
 <div id="crosshair">+</div>
 <div id="minimap-wrap"><canvas id="minimap" width="240" height="240" aria-label="Legend City map"></canvas><span class="map-label">CITY MAP</span></div>
 <div id="mobile">
-  <div id="stick"><div id="knob"></div></div>
+  <div id="dpad" aria-label="Movement controls">
+    <button id="move-up" class="move-key" aria-label="Move forward"><svg viewBox="0 0 24 24"><path d="M12 4 4.5 12h4.2v8h6.6v-8h4.2z"/></svg></button>
+    <button id="move-left" class="move-key" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12 12 4.5v4.2h8v6.6h-8v4.2z"/></svg></button>
+    <button id="move-right" class="move-key" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="m20 12-7.5 7.5v-4.2h-8V8.7h8V4.5z"/></svg></button>
+    <button id="move-down" class="move-key" aria-label="Move backward"><svg viewBox="0 0 24 24"><path d="m12 20 7.5-8h-4.2V4H8.7v8H4.5z"/></svg></button>
+  </div>
   <div class="actions"><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="reset">RESET</button><button id="sprint" aria-label="Hold to sprint">SPRINT</button><button id="jump" aria-label="Jump">JUMP</button></div>
 </div>
 <div id="toast">Start with nothing. Build your legend.</div>
