@@ -37,8 +37,39 @@ box(4,8,4,white,0,0,0);const globe=new THREE.Mesh(new THREE.SphereGeometry(4,24,
 // Trees and palms as simple low-cost geometry
 function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,4,7),mat(0x765337));trunk.position.set(x,2,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.3,8,6),green);crown.position.set(x,5,z);crown.scale.y=1.2;scene.add(crown)}
 for(let i=-170;i<=170;i+=15){tree(i,-12);tree(i,12);tree(-12,i);tree(12,i)}
-// Player capsule
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x263c50));body.position.y=1.25;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat(0x9b704f));head.position.y=2.25;player.add(head);player.position.set(8,0,28);scene.add(player);
+// Player character: articulated human-style 3D model (procedural, no external asset required).
+const player=new THREE.Group();
+const humanRig={};
+const skinMat=new THREE.MeshStandardMaterial({color:0x986443,roughness:.92});
+const shirtMat=new THREE.MeshStandardMaterial({color:0x263f58,roughness:.86});
+const pantsMat=new THREE.MeshStandardMaterial({color:0x202a35,roughness:.9});
+const shoeMat=new THREE.MeshStandardMaterial({color:0x171b20,roughness:.95});
+const hairMat=new THREE.MeshStandardMaterial({color:0x171411,roughness:1});
+const eyeMat=new THREE.MeshStandardMaterial({color:0x17120f,roughness:.5});
+function humanMesh(geometry,material,parent,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function makeLimb(parent,material,radius,length,x,y,z){const pivot=new THREE.Group();pivot.position.set(x,y,z);parent.add(pivot);humanMesh(new THREE.CapsuleGeometry(radius,length-radius*2,4,8),material,pivot,0,-length/2,0);return pivot;}
+humanMesh(new THREE.CapsuleGeometry(.34,.48,5,10),shirtMat,player,0,1.28,0);
+humanMesh(new THREE.SphereGeometry(.19,12,10),skinMat,player,0,1.66,0);
+humanMesh(new THREE.SphereGeometry(.145,16,12),skinMat,player,0,1.91,0);
+humanMesh(new THREE.SphereGeometry(.15,12,8),hairMat,player,0,2.005,-.025);
+humanMesh(new THREE.BoxGeometry(.28,.075,.23),hairMat,player,0,1.99,.025);
+humanMesh(new THREE.SphereGeometry(.045,8,8),skinMat,player,0,1.83,.135);
+for(const side of [-1,1]){
+ humanMesh(new THREE.SphereGeometry(.025,8,6),eyeMat,player,side*.057,1.925,.132);
+ humanMesh(new THREE.SphereGeometry(.038,8,6),skinMat,player,side*.15,1.91,0);
+ humanMesh(new THREE.BoxGeometry(.075,.018,.025),hairMat,player,side*.057,1.96,.13);
+}
+humanMesh(new THREE.BoxGeometry(.045,.07,.055),skinMat,player,0,1.88,.15);
+const belt=humanMesh(new THREE.CylinderGeometry(.255,.255,.075,12),shoeMat,player,0,1.0,0);
+humanRig.leftLeg=makeLimb(player,pantsMat,.105,.72,-.14,.91,0);
+humanRig.rightLeg=makeLimb(player,pantsMat,.105,.72,.14,.91,0);
+humanMesh(new THREE.BoxGeometry(.19,.12,.34),shoeMat,humanRig.leftLeg,0,-.69,.075);
+humanMesh(new THREE.BoxGeometry(.19,.12,.34),shoeMat,humanRig.rightLeg,0,-.69,.075);
+humanRig.leftArm=makeLimb(player,shirtMat,.095,.63,-.405,1.48,0);
+humanRig.rightArm=makeLimb(player,shirtMat,.095,.63,.405,1.48,0);
+humanMesh(new THREE.SphereGeometry(.105,10,8),skinMat,humanRig.leftArm,0,-.68,0);
+humanMesh(new THREE.SphereGeometry(.105,10,8),skinMat,humanRig.rightArm,0,-.68,0);
+player.position.set(8,0,28);scene.add(player);
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
 let driving=false,third=true,yaw=0,pitch=.18,speed=0;
 let sprintHeld=false,jumpVelocity=0,grounded=true;
@@ -280,6 +311,12 @@ const clock=new THREE.Clock();function animate(){
      if(player.position.y===0){jumpVelocity=0;grounded=true;}
    }
  }
+ // Procedural walk cycle for the player character.
+ const moving=!driving&&!insideBuilding&&(Math.abs(forward)>.08||Math.abs(turn)>.08||Math.abs(joy.x)>.08||Math.abs(joy.y)>.08);
+ const gait=moving?Math.sin(performance.now()*.012*(sprintHeld?1.45:1)):0;
+ humanRig.leftLeg.rotation.x=gait*.58;humanRig.rightLeg.rotation.x=-gait*.58;
+ humanRig.leftArm.rotation.x=-gait*.42;humanRig.rightArm.rotation.x=gait*.42;
+ humanRig.leftArm.rotation.z=.04;humanRig.rightArm.rotation.z=-.04;
  const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
