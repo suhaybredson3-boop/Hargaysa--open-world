@@ -80,6 +80,8 @@ let activeCharacterAction=null;
 let loadedCharacter=null;
 let characterRoot=null;
 let characterHasClips=false;
+const characterBones={};
+const characterBaseRotations={};
 const characterLoader=new GLTFLoader();
 characterLoader.load('./assets/model.glb',(gltf)=>{
   loadedCharacter=gltf.scene;
@@ -87,6 +89,7 @@ characterLoader.load('./assets/model.glb',(gltf)=>{
     if(node.isMesh){node.castShadow=true;node.receiveShadow=true;
       if(node.material){node.material.side=THREE.FrontSide;}
     }
+    if(node.isBone){characterBones[node.name]=node;characterBaseRotations[node.name]=node.rotation.clone();}
   });
   const bounds=new THREE.Box3().setFromObject(loadedCharacter);
   const size=bounds.getSize(new THREE.Vector3());
@@ -381,10 +384,35 @@ const clock=new THREE.Clock();function animate(){
  if(characterMixer){
    playCharacterAction(animationName==='jump'&&!characterActions.jump?'idle':animationName);
    characterMixer.update(dt);
-   if(characterRoot&&!characterHasClips){
-     characterRoot.position.y=Math.sin(performance.now()*.012)* (moving?.025:.008);
-   }
- }else{
+ }
+ if(characterRoot&&!characterHasClips){
+   // The uploaded GLB is skinned and rigged but contains no baked animation clips.
+   // Drive its real humanoid bones procedurally for idle, walk, run and jump.
+   const t=performance.now()*.001;
+   const phase=t*(sprintHeld?12:8);
+   const swing=moving?Math.sin(phase):0;
+   const jumpPose=airborne?1:0;
+   const setBone=(name,x=0,y=0,z=0)=>{
+     const bone=characterBones[name],base=characterBaseRotations[name];
+     if(!bone||!base)return;
+     bone.rotation.set(base.x+x,base.y+y,base.z+z);
+   };
+   const legSwing=swing*(sprintHeld?.72:.48);
+   setBone('LeftUpLeg',legSwing*(1-jumpPose*.4));
+   setBone('RightUpLeg',-legSwing*(1-jumpPose*.4));
+   setBone('LeftLeg',Math.max(0,-swing)*.72+jumpPose*.45);
+   setBone('RightLeg',Math.max(0,swing)*.72+jumpPose*.45);
+   setBone('LeftFoot',jumpPose?-.25:0);
+   setBone('RightFoot',jumpPose?-.25:0);
+   setBone('LeftArm',-swing*.42-jumpPose*.95,0,0);
+   setBone('RightArm',swing*.42-jumpPose*.95,0,0);
+   setBone('LeftForeArm',jumpPose?-.25:0);
+   setBone('RightForeArm',jumpPose?-.25:0);
+   setBone('Spine',moving?Math.abs(swing)*.025:Math.sin(t*1.5)*.012);
+   setBone('Spine1',moving?Math.abs(swing)*.018:0);
+   setBone('Head',0,Math.sin(t*.8)*.025,0);
+   characterRoot.position.y=airborne?0:Math.abs(swing)*.018;
+ }else if(!characterRoot){
    const gait=moving?Math.sin(performance.now()*.012*(sprintHeld?1.45:1)):0;
    humanRig.leftLeg.rotation.x=gait*.58;humanRig.rightLeg.rotation.x=-gait*.58;
    humanRig.leftArm.rotation.x=-gait*.42;humanRig.rightArm.rotation.x=gait*.42;
