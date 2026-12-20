@@ -102,24 +102,38 @@ function findSafeSpot(baseX, baseZ, buildings, index) {
 
 function createNpcMesh(THREE, shared, index) {
   const group = new THREE.Group();
-
-  const torsoMat = new THREE.MeshBasicMaterial({ color: SHIRT_COLORS[index % SHIRT_COLORS.length] });
-  const skinMat = new THREE.MeshBasicMaterial({ color: SKIN_TONES[index % SKIN_TONES.length] });
-  const legsMat = new THREE.MeshBasicMaterial({ color: PANTS_COLORS[index % PANTS_COLORS.length] });
-
-  const legs = new THREE.Mesh(shared.legsGeo, legsMat);
-  legs.position.y = 0.42;
-  group.add(legs);
-
-  const torso = new THREE.Mesh(shared.torsoGeo, torsoMat);
-  torso.position.y = 1.08;
-  group.add(torso);
-
-  const head = new THREE.Mesh(shared.headGeo, skinMat);
-  head.position.y = 1.66;
-  group.add(head);
-
-  group.userData = { torsoMat, skinMat, legsMat, legs };
+  const torsoMat = new THREE.MeshStandardMaterial({ color: SHIRT_COLORS[index % SHIRT_COLORS.length], roughness: .88 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: SKIN_TONES[index % SKIN_TONES.length], roughness: .92 });
+  const legsMat = new THREE.MeshStandardMaterial({ color: PANTS_COLORS[index % PANTS_COLORS.length], roughness: .9 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: .96 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: [0x171411,0x29201a,0x38271c][index%3], roughness: 1 });
+  const add = (geo, material, parent, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(x,y,z); mesh.castShadow = true; parent.add(mesh); return mesh;
+  };
+  const limb = (parent, material, radius, length, x, y, z) => {
+    const pivot = new THREE.Group(); pivot.position.set(x,y,z); parent.add(pivot);
+    add(new THREE.CapsuleGeometry(radius, length-radius*2, 4, 8), material, pivot, 0, -length/2, 0);
+    return pivot;
+  };
+  add(new THREE.CapsuleGeometry(.25,.55,5,10), torsoMat, group, 0,1.17,0);
+  add(new THREE.SphereGeometry(.205,14,12), skinMat, group, 0,1.72,0);
+  add(new THREE.SphereGeometry(.207,14,10), hairMat, group, 0,1.84,-.025);
+  add(new THREE.BoxGeometry(.34,.075,.25), hairMat, group, 0,1.86,.025);
+  for (const side of [-1,1]) {
+    add(new THREE.SphereGeometry(.022,8,6), hairMat, group, side*.075,1.735,.187);
+    add(new THREE.SphereGeometry(.04,8,6), skinMat, group, side*.205,1.72,0);
+  }
+  add(new THREE.SphereGeometry(.035,8,6), skinMat, group, 0,1.69,.205);
+  const leftLeg=limb(group,legsMat,.105,.78,-.14,.88,0);
+  const rightLeg=limb(group,legsMat,.105,.78,.14,.88,0);
+  add(new THREE.BoxGeometry(.19,.12,.31),shoeMat,leftLeg,0,-.77,.065);
+  add(new THREE.BoxGeometry(.19,.12,.31),shoeMat,rightLeg,0,-.77,.065);
+  const leftArm=limb(group,torsoMat,.082,.66,-.32,1.43,0);
+  const rightArm=limb(group,torsoMat,.082,.66,.32,1.43,0);
+  add(new THREE.SphereGeometry(.085,10,8),skinMat,leftArm,0,-.68,0);
+  add(new THREE.SphereGeometry(.085,10,8),skinMat,rightArm,0,-.68,0);
+  group.userData={torsoMat,skinMat,legsMat,shoeMat,hairMat,leftLeg,rightLeg,leftArm,rightArm};
   return group;
 }
 
@@ -144,9 +158,9 @@ export function setupNpcCitizens({
   const root = canRender ? new THREE.Group() : null;
   const shared = canRender
     ? {
-        legsGeo: new THREE.BoxGeometry(0.46, 0.84, 0.28),
-        torsoGeo: new THREE.BoxGeometry(0.56, 0.62, 0.34),
-        headGeo: new THREE.BoxGeometry(0.36, 0.36, 0.36)
+        legsGeo: new THREE.CapsuleGeometry(0.1, 0.58, 4, 8),
+        torsoGeo: new THREE.CapsuleGeometry(0.25, 0.55, 5, 10),
+        headGeo: new THREE.SphereGeometry(0.205, 14, 12)
       }
     : null;
 
@@ -354,10 +368,20 @@ export function setupNpcCitizens({
         npc.mesh.position.x = npc.x;
         npc.mesh.position.z = npc.z;
         npc.mesh.rotation.y = npc.yaw;
-        // Subtle bob while walking (zero allocation)
+        // Natural walk cycle: opposite arm/leg swing and a subtle body bounce.
         if (npc.state === 'WALKING') {
-          npc.mesh.position.y = Math.abs(Math.sin(virtualHour * secondsPerHour * 4 + npc.phaseOffset)) * 0.06;
+          const gait = virtualHour * secondsPerHour * 4 + npc.phaseOffset;
+          const swing = Math.sin(gait) * 0.48;
+          npc.mesh.userData.leftLeg.rotation.x = swing;
+          npc.mesh.userData.rightLeg.rotation.x = -swing;
+          npc.mesh.userData.leftArm.rotation.x = -swing * .72;
+          npc.mesh.userData.rightArm.rotation.x = swing * .72;
+          npc.mesh.position.y = Math.abs(Math.sin(gait * 2)) * 0.035;
         } else {
+          npc.mesh.userData.leftLeg.rotation.x *= .82;
+          npc.mesh.userData.rightLeg.rotation.x *= .82;
+          npc.mesh.userData.leftArm.rotation.x *= .82;
+          npc.mesh.userData.rightArm.rotation.x *= .82;
           npc.mesh.position.y = 0;
         }
       }
@@ -410,6 +434,8 @@ export function setupNpcCitizens({
           npc.mesh.userData.torsoMat?.dispose?.();
           npc.mesh.userData.skinMat?.dispose?.();
           npc.mesh.userData.legsMat?.dispose?.();
+          npc.mesh.userData.shoeMat?.dispose?.();
+          npc.mesh.userData.hairMat?.dispose?.();
         }
       }
       shared?.legsGeo?.dispose?.();
