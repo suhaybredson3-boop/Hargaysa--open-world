@@ -57,7 +57,7 @@ let insideBuilding=null,returnPosition=null;
 const entryPoints=[
   {name:'Nova Hospital',x:-28,z:-22,roomY:100,type:'hospital'},
   {name:'City Hall',x:35,z:40,roomY:114,type:'office'},
-  {name:'Grand Mall',x:86,z:-26,roomY:128,type:'mall'}
+  {name:'Grand Mall',x:86,z:-17.5,roomY:128,type:'mall'}
 ];
 function makeInterior(entry,index){
   const y=entry.roomY,group=new THREE.Group();scene.add(group);
@@ -101,7 +101,7 @@ function makeSign(textValue,x,y,z){
 }
 makeSign('NOVA HOSPITAL',-28,4.2,-20.8);
 makeSign('CITY HALL',35,4.2,41.8);
-makeSign('GRAND MALL',86,4.2,-24.8);
+makeSign('GRAND MALL',86,4.2,-19.8);
 for(const room of interiorRooms){
   const light=new THREE.PointLight(0xffe6bd,18,32,2);
   light.position.set(0,room.position.y+4,0);room.add(light);
