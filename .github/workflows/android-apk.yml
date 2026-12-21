@@ -11,6 +11,7 @@ on:
       - 'sandbox.js'
       - 'tools.js'
       - 'tool-models.js'
+      - 'block-models.js'
       - 'tool-data.js'
       - 'world-life.js'
       - 'construction.js'
