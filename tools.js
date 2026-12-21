@@ -44,10 +44,10 @@ export function setupTools(c){
   function blockRecord(o){return [o.userData.type,o.position.x,o.position.y,o.position.z,o.rotation.y,o.userData.paint??-1,o.userData.carved?1:0];}
   const PAINTS=[0xc44843,0x416bc1,0x4d8247,0xe5b63d,0xeee8da,0x8a5ab5,0x2c2f33].map(col=>new T.MeshStandardMaterial({color:col,roughness:.8}));
   const smooth=new T.MeshStandardMaterial({color:0xdcb782,roughness:.35});
-  function paint(o,i){o.userData.paint=i;o.material=i===99?smooth:PAINTS[i]||c.mats[o.userData.type];dirty=true;}
+  function paint(o,i){o.userData.paint=i;const material=i===99?smooth:PAINTS[i]||c.mats[o.userData.type];const meshes=[];if(o.isMesh)meshes.push(o);else if(o.traverse)o.traverse(n=>{if(n.isMesh)meshes.push(n);});for(const mesh of meshes){if(!mesh.userData.baseMaterial)mesh.userData.baseMaterial=mesh.material;const next=mesh.userData.baseMaterial.clone();if(next.color&&material.color)next.color.copy(material.color);if(i===99){next.roughness=.35;next.metalness=.08;}mesh.material=next;}dirty=true;}
   function carve(o){o.userData.carved=true;const [w,h,d]=[o.scale.x,o.scale.y,o.scale.z];
     for(const y of[-.25,.25]){const l=new T.Mesh(flat,M.black);l.position.set(0,y,0);l.scale.set(1+.02/w,.03/h,1+.02/d);o.add(l);}dirty=true;}
-  function makeBlock(type,x,y,z){const [w,h,d]=c.dimensions(type);const o=c.box(c.mats[type],x,y??c.ground(x,z)+h/2,z,w,h,d,builds);o.userData.type=type;c.placed().push(o);dirty=true;return o;}
+  function makeBlock(type,x,y,z){const [w,h,d]=c.dimensions(type);const centerY=y??c.ground(x,z)+h/2;const o=c.createBlock?c.createBlock(type,x,centerY,z,w,h,d,builds):c.box(c.mats[type],x,centerY,z,w,h,d,builds);o.userData.type=type;c.placed().push(o);dirty=true;return o;}
   const blockCost=type=>/Stone|stone|Deepslate|Andesite|Concrete|Terracotta/.test(c.types[type])?{stone:1}:{wood:1};
   function place(){const [x,y,z]=c.aim();if(y<-.9)return say('Too deep');if(c.placed().length>=300)return say('Build limit reached');
     const type=c.selected();if(!pay(blockCost(type)))return say('Need '+costText(blockCost(type)));const [,h]=c.dimensions(type);
@@ -123,11 +123,24 @@ export function setupTools(c){
   function openInv(t=tab){tab=t;inv.hidden=false;panel.hidden=true;drawInv();}
   function drawInv(){
     inv.replaceChildren();const tabs=el('div',{id:'invTabs'},inv);
-    for(const [id,name] of[['tools','My tools'],['craft','Craft'],['mats','Materials'],['blocks','Blocks']])el('button',{textContent:name,className:tab===id?'on':'',onclick:()=>{pick=null;openInv(id);}},tabs);
+    for(const [id,name] of[['tools','My tools'],['craft','Craft'],['mats','Materials'],['blocks','Blocks'],['construction','Construction'],['decoration','Decoration']])el('button',{textContent:name,className:tab===id?'on':'',onclick:()=>{pick=null;openInv(id);}},tabs);
     el('button',{textContent:'Close ✕',onclick:()=>inv.hidden=true},tabs);
     const info=el('div',{id:'invInfo'},inv),body=el('div',{id:'invBody'},inv);
     if(tab==='mats'){const g=el('div',{className:'grid'},body);for(const k of RES)el('button',{innerHTML:'<b>'+(creative()?'∞':mats[k]||0)+'</b><span>'+k+'</span>'},g);return;}
-    if(tab==='blocks'){const g=el('div',{className:'grid'},body);c.types.forEach((n,i)=>el('button',{textContent:n,className:i===c.selected()?'on':'',onclick:()=>{c.select(i);inv.hidden=true;say('Block: '+n);}},g));return;}
+    if(['blocks','construction','decoration'].includes(tab)){
+      const groups=Object.entries(c.catalog||{Blocks:c.types});let shown=0;
+      for(const [group,names] of groups){
+        const isDecor=/Plants|Lighting|Fabric|Interior|Garden|Outdoor|Home Fixtures/.test(group);
+        const isBuild=/Shapes|Structural|Glass & Windows/.test(group);
+        if(tab==='blocks'&&(isDecor||isBuild))continue;
+        if(tab==='construction'&&!isBuild)continue;
+        if(tab==='decoration'&&!isDecor)continue;
+        if(!Array.isArray(names)||!names.length)continue;
+        el('h4',{textContent:group},body);const g=el('div',{className:'grid'},body);
+        for(const n of names){const i=c.types.indexOf(n);if(i<0)continue;shown++;el('button',{textContent:n,className:i===c.selected()?'on':'',onclick:()=>{c.select(i);inv.hidden=true;say('Selected: '+n);}},g);}
+      }
+      if(!shown)el('p',{textContent:'No items in this category yet.'},body);return;
+    }
     const list=ITEMS.filter(i=>tab==='craft'?!creative()&&!owned.has(i.id):owned.has(i.id));
     if(!list.length)el('p',{textContent:creative()?'Creative mode: every tool is already unlocked.':tab==='craft'?'Everything is crafted.':'No tools yet. Open Craft.'},body);
     let cat='',g;for(const i of list){if(i.cat!==cat){cat=i.cat;el('h4',{textContent:cat},body);g=el('div',{className:'grid'},body);}
