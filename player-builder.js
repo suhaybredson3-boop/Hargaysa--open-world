@@ -1,30 +1,63 @@
-// Player construction: select a material, aim with crosshair, place or paint.
+// Modular construction catalogue. Units are world metres.
 export function setupBuilder({THREE:T,scene,camera,player,buildings,isDriving}){
  const layer=new T.Group();scene.add(layer);
- const colors=[['Brick',0xa65338],['Concrete',0x999b99],['Wood',0x9a663c],['White',0xf1eee3],['Red',0xc33e36],['Blue',0x3267bd],['Green',0x39884b],['Yellow',0xe5b735],['Black',0x303238]];
- const mats=colors.map(c=>new T.MeshStandardMaterial({color:c[1],roughness:.85}));
- const geo=new T.BoxGeometry(1,1,1), blocks=new Map(), ray=new T.Raycaster();
- let mode='block',color=0,active=false;
- const ghost=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x66ff99,wireframe:true,transparent:true,opacity:.7}));ghost.visible=false;scene.add(ghost);
- const panel=document.createElement('div');panel.style.cssText='position:fixed;z-index:45;bottom:90px;right:8px;background:#17232eee;color:white;padding:8px;border-radius:12px;max-width:260px;font:14px sans-serif;display:none';document.body.append(panel);
- const bar=document.createElement('div');bar.style.cssText='position:fixed;z-index:44;top:110px;left:8px;display:flex;gap:5px';document.body.append(bar);
- function btn(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:9px;border:1px solid #ffffff55;border-radius:8px;background:#234538;color:white;font-weight:bold';b.onclick=fn;parent.append(b);return b;}
- function open(m){mode=m;active=true;panel.style.display='block';panel.replaceChildren();const label=document.createElement('p');label.textContent=m==='paint'?'Dooro midabka rinjiga':'Dooro block';panel.append(label);
- colors.forEach(([name,hex],i)=>{const b=btn(panel,name,()=>{color=i;open(m)});b.style.background='#'+hex.toString(16).padStart(6,'0');b.style.color=[1,3,7].includes(i)?'#111':'white';if(i===color)b.style.outline='2px solid #fff';});
- btn(panel,'Xir',()=>{panel.style.display='none';active=false;ghost.visible=false;});}
- btn(bar,'Blocks',()=>open('block'));btn(bar,'Rinji',()=>open('paint'));
- const use=btn(bar,'Isticmaal',()=>{if(!active||isDriving())return;const hit=target();if(!hit)return;
- if(mode==='paint'){if(hit.object.parent===layer){hit.object.material=mats[color];save();}return;}
- const p=hit.point.clone();if(hit.face)p.addScaledVector(hit.face.normal,.51);
- const pos=[Math.floor(p.x)+.5,Math.max(.5,Math.floor(p.y)+.5),Math.floor(p.z)+.5];
- if(Math.hypot(pos[0]-player.position.x,pos[2]-player.position.z)<1.4)return;
- add(...pos,color);save();
- });
- function key(x,y,z){return [x,y,z].join(',')}
- function add(x,y,z,i){const k=key(x,y,z);if(blocks.has(k))return;const o=new T.Mesh(geo,mats[i]||mats[0]);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;layer.add(o);blocks.set(k,o);}
- function save(){try{localStorage.setItem('ztl-player-blocks',JSON.stringify([...blocks.values()].map(o=>[o.position.x,o.position.y,o.position.z,mats.indexOf(o.material)])));}catch{}}
- try{for(const a of JSON.parse(localStorage.getItem('ztl-player-blocks')||'[]'))if(a.length===4)add(...a);}catch{}
- function target(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=18;return ray.intersectObjects([scene.getObjectByProperty('uuid',scene.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry')?.uuid),...layer.children].filter(Boolean),false)[0];}
- function update(){bar.style.display=isDriving()?'none':'flex';if(isDriving()){ghost.visible=false;return;}if(!active){ghost.visible=false;return;}const h=target();ghost.visible=!!h;if(h){const p=h.point.clone();if(h.face)p.addScaledVector(h.face.normal,.51);ghost.position.set(Math.floor(p.x)+.5,Math.max(.5,Math.floor(p.y)+.5),Math.floor(p.z)+.5);}}
- return {update,blocked(x,z,r){for(const o of blocks.values()){const p=o.position;if(Math.abs(p.x-x)<.5+r&&Math.abs(p.z-z)<.5+r&&p.y-.5<player.position.y+1.7&&p.y+.5>player.position.y)return true;}return false;}};
+ const groups={
+ 'Construction':['Brick wall','Concrete wall','Stone wall','Wood wall','Metal wall','Glass panel','Tinted glass','Frosted glass','Foundation','Floor','Roof','Column','Beam','Stairs','Ramp','Door','Window frame','Fence','Gate','Ladder'],
+ 'Materials':['Stone','Sand','Dirt','Gravel','Wood log','Planks','Iron ore','Copper ore','Coal','Glass block','Metal sheet'],
+ 'Decoration':['Table','Chair','Bed','Sofa','Shelf','Cabinet','Lamp','Street light','Planter','Bench','Rug','Sign','Pillar'],
+ 'Tools':['Pickaxe','Axe','Shovel','Hammer','Hoe','Saw','Wrench','Bucket','Fishing rod','Shears','Drill','Sledgehammer','Torch','Paintbrush','Scale tool']
+ };
+ const palette=[['Brick',0xa65338],['Concrete',0x999b99],['Wood',0x9a663c],['White',0xf1eee3],['Red',0xc33e36],['Blue',0x3267bd],['Green',0x39884b],['Yellow',0xe5b735],['Black',0x303238]];
+ const mats=palette.map(c=>new T.MeshStandardMaterial({color:c[1],roughness:.85}));
+ const glass=new T.MeshStandardMaterial({color:0x9ed7e5,transparent:true,opacity:.38,roughness:.15,depthWrite:false});
+ const tinted=new T.MeshStandardMaterial({color:0x243c52,transparent:true,opacity:.65,roughness:.2,depthWrite:false});
+ const frosted=new T.MeshStandardMaterial({color:0xd1e3e5,transparent:true,opacity:.75,roughness:.85});
+ const cube=new T.BoxGeometry(1,1,1), ray=new T.Raycaster(), objects=new Map();
+ let item='Brick wall',color=0,active=false,scale=1,angle=0,mode='place';
+ const ghost=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x66ff99,wireframe:true,transparent:true,opacity:.7}));scene.add(ghost);ghost.visible=false;
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;z-index:45;bottom:90px;right:8px;background:#17232ef5;color:white;padding:8px;border-radius:12px;width:250px;max-height:45vh;overflow:auto;font:14px sans-serif;display:none';document.body.append(panel);
+ const bar=document.createElement('div');bar.style.cssText='position:fixed;z-index:44;top:110px;left:8px;display:flex;gap:5px;flex-wrap:wrap;max-width:45vw';document.body.append(bar);
+ function btn(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:8px;border:1px solid #ffffff55;border-radius:8px;background:#234538;color:white;font-weight:bold';b.onclick=fn;parent.append(b);return b;}
+ function heading(s){const p=document.createElement('p');p.textContent=s;panel.append(p);}
+ function show(group){active=true;panel.style.display='block';panel.replaceChildren();heading('Inventory · '+group);
+ for(const g of Object.keys(groups))btn(panel,g,()=>show(g));
+ for(const name of groups[group])btn(panel,name,()=>{if(group==='Tools'&&name==='Paintbrush'){mode='paint';show('Colors');}else if(group==='Tools'&&name==='Scale tool'){mode='scale';show('Size');}else if(group==='Tools'){item=name;mode='tool';show('Tools');}else{item=name;mode='place';show(group);}});
+ if(group==='Colors')palette.forEach(([n,h],i)=>{const b=btn(panel,n,()=>{color=i;show('Colors')});b.style.background='#'+h.toString(16).padStart(6,'0');});
+ if(group==='Size'){heading('Size: '+scale.toFixed(1));btn(panel,'−',()=>{scale=Math.max(.5,scale-.5);show('Size')});btn(panel,'+',()=>{scale=Math.min(5,scale+.5);show('Size')});}
+ heading('Selected: '+item+' · '+mode+' · '+scale.toFixed(1)+'x');
+ btn(panel,'Rotate 90°',()=>{angle=(angle+Math.PI/2)%(Math.PI*2);show(group)});
+ btn(panel,'Remove mode',()=>{mode='remove';show(group)});
+ btn(panel,'Close',()=>{panel.style.display='none';});
+ }
+ btn(bar,'Inventory',()=>show('Construction'));
+ btn(bar,'Use',use);
+ function dimensions(n){
+ if(/wall|panel|glass|window|door|fence|gate/i.test(n))return [2,2,.18];
+ if(/floor|roof|foundation|rug|sheet|ramp/i.test(n))return [2,.18,2];
+ if(/column|beam|pillar|ladder|light/i.test(n))return [.35,2,.35];
+ if(/table|bed|sofa|bench|shelf|cabinet/i.test(n))return [1.5,.85,1];
+ if(/chair|lamp|planter/i.test(n))return [.65,.85,.65];
+ return [1,1,1];
+ }
+ function target(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=18;
+ const ground=scene.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry');
+ return ray.intersectObjects([...(ground?[ground]:[]),...layer.children],false)[0];}
+ function placement(h){const d=dimensions(item).map(v=>v*scale);const p=h.point.clone();const normal=h.face?.normal?.clone()||new T.Vector3(0,1,0);
+ if(h.object.parent===layer)normal.transformDirection(h.object.matrixWorld);
+ const extent=Math.abs(normal.x)*(angle%Math.PI?d[2]:d[0])/2+Math.abs(normal.y)*d[1]/2+Math.abs(normal.z)*(angle%Math.PI?d[0]:d[2])/2;
+ p.addScaledVector(normal,extent+.015);p.x=Math.round(p.x*2)/2;p.z=Math.round(p.z*2)/2;p.y=Math.max(d[1]/2,p.y);
+ return {p,d};}
+ function add(x,y,z,n,c,s,a){const d=dimensions(n).map(v=>v*s);const m=n==='Tinted glass'?tinted:n==='Frosted glass'?frosted:/glass/i.test(n)?glass:mats[c]||mats[0];
+ const o=new T.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(...d);o.rotation.y=a;o.castShadow=!m.transparent;o.receiveShadow=true;o.userData.build={n,c,s,a};layer.add(o);objects.set(o.uuid,o);}
+ function save(){try{localStorage.setItem('ztl-builder-v2',JSON.stringify([...objects.values()].map(o=>[...o.position.toArray(),o.userData.build.n,o.userData.build.c,o.userData.build.s,o.userData.build.a])));}catch{}}
+ try{const saved=localStorage.getItem('ztl-builder-v2');if(saved){for(const a of JSON.parse(saved))if(a.length===7)add(...a);}else{for(const a of JSON.parse(localStorage.getItem('ztl-player-blocks')||'[]'))if(a.length===4)add(a[0],a[1],a[2],'Stone',a[3],1,0);}}catch{}
+ function use(){if(!active||isDriving())return;const h=target();if(!h)return;const o=h.object;
+ if(mode==='remove'){if(objects.has(o.uuid)){layer.remove(o);objects.delete(o.uuid);save();}return;}
+ if(mode==='paint'){if(objects.has(o.uuid)){o.material=mats[color];o.userData.build.c=color;save();}return;}
+ if(mode==='scale'){if(objects.has(o.uuid)){const b=o.userData.build;const next=Math.min(5,b.s+.5);o.scale.set(...dimensions(b.n).map(v=>v*next));b.s=next;save();}return;}
+ if(mode!=='place')return;
+ const {p,d}=placement(h);if(Math.hypot(p.x-player.position.x,p.z-player.position.z)<1.4+Math.max(d[0],d[2])/2)return;
+ add(p.x,p.y,p.z,item,color,scale,angle);save();}
+ function update(){bar.style.display=isDriving()?'none':'flex';ghost.visible=false;if(!active||isDriving()||mode!=='place')return;const h=target();if(h){const {p,d}=placement(h);ghost.visible=true;ghost.position.copy(p);ghost.scale.set(...d);ghost.rotation.y=angle;}}
+ return {update,blocked(x,z,r){for(const o of objects.values()){const p=o.position,d=o.scale;const swap=Math.abs(Math.sin(o.rotation.y))>.5;const w=(swap?d.z:d.x)/2,l=(swap?d.x:d.z)/2;if(Math.abs(p.x-x)<w+r&&Math.abs(p.z-z)<l+r&&p.y-d.y/2<player.position.y+1.7&&p.y+d.y/2>player.position.y)return true;}return false;}};
 }
