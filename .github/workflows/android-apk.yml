@@ -6,6 +6,12 @@ on:
     branches: [main]
     paths:
       - 'main.js'
+      - 'home.html'
+      - 'sandbox.html'
+      - 'sandbox.js'
+      - 'tools.js'
+      - 'tool-models.js'
+      - 'tool-data.js'
       - 'world-life.js'
       - 'construction.js'
       - 'mig-monument.js'

@@ -31,4 +31,19 @@ await writeFile(path.join(assets, 'index.html'), offlineHtml);
 await cp(path.join(root, 'home.html'), path.join(assets, 'home.html'));
 await cp(path.join(root, 'style.css'), path.join(assets, 'style.css'));
 await cp(path.join(root, 'assets'), path.join(assets, 'assets'), { recursive: true });
+// The app opens home.html, which links to the sandbox: bundle it too.
+await build({
+  entryPoints: [path.join(root, 'sandbox.js')],
+  outfile: path.join(assets, 'sandbox.bundle.js'),
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: ['es2020'],
+  alias: { three: path.join(root, 'node_modules/three/build/three.module.js') }
+});
+const sandbox = await readFile(path.join(root, 'sandbox.html'), 'utf8');
+const offlineSandbox = sandbox
+  .replace(/<script type="importmap">.*?<\/script>/s, '')
+  .replace('<script type="module" src="./sandbox.js"></script>', '<script src="sandbox.bundle.js"></script>');
+await writeFile(path.join(assets, 'sandbox.html'), offlineSandbox);
 console.log('Android offline game assets prepared.');
