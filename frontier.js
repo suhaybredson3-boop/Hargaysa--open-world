@@ -1,0 +1,31 @@
+import * as T from 'three';
+const scene=new T.Scene();
+scene.background=new T.Color(0xa9d4ed);
+scene.fog=new T.FogExp2(0xa9d4ed,0.008);
+const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new T.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(1);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(Math.min(innerWidth,1280),Math.min(innerHeight,720));renderer.domElement.style.width='100vw';renderer.domElement.style.height='100vh';}
+resize();addEventListener('resize',resize);document.body.appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0xe4f2ff,0x827453,1.7));
+const sun=new T.DirectionalLight(0xffebce,2);sun.position.set(40,80,30);scene.add(sun);
+function height(x,z){return 3*Math.sin(x*.036)*Math.cos(z*.031)+1.4*Math.sin(x*.08+z*.04);}
+const land=new T.PlaneGeometry(300,300,100,100);land.rotateX(-Math.PI/2);
+const p=land.attributes.position, colors=[];
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=height(x,z);p.setY(i,y);const c=new T.Color().setHSL(.24,.31,.32+y*.012);colors.push(c.r,c.g,c.b);}
+land.setAttribute('color',new T.Float32BufferAttribute(colors,3));land.computeVertexNormals();
+scene.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1})));
+let seed=42;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+const count=180, trunk=new T.InstancedMesh(new T.CylinderGeometry(.13,.28,3,7),new T.MeshStandardMaterial({color:0x705039}),count);
+const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x527b3e}),count);
+const dummy=new T.Object3D();
+for(let i=0;i<count;i++){let x=(rand()-.5)*270,z=(rand()-.5)*270;if(Math.abs(x)<8&&Math.abs(z)<12)x+=15;let y=height(x,z),s=.75+rand()*.6;dummy.position.set(x,y+1.5*s,z);dummy.scale.set(s,s,s);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix);dummy.position.set(x,y+3.4*s,z);dummy.scale.set(1.7*s,2*s,1.7*s);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);}
+scene.add(trunk,leaves);
+const pos=new T.Vector3(0,0,0),keys=new Set();let yaw=0,pitch=.12,drag=null;
+addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+renderer.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=Math.max(-1,Math.min(1,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+const clock=new T.Clock();
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);pos.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*dt*8;pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*dt*8;pos.x=Math.max(-140,Math.min(140,pos.x));pos.z=Math.max(-140,Math.min(140,pos.z));pos.y=height(pos.x,pos.z)+1.7;camera.position.copy(pos);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-pitch;renderer.render(scene,camera);});
