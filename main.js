@@ -1,3 +1,4 @@
+import { setupWaterways } from "./legend-waterways.js";
 import { setupLegendWorld } from './legend-world.js';
 import { setupWorldLife } from './world-life.js';
 import { setupGameplaySystems } from './gameplay-systems.js';
@@ -370,6 +371,7 @@ function drawMinimap(){
 }
 
 setupLegendWorld({THREE,scene,buildings});
+setupWaterways({THREE,scene});
 setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
 setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
 const gameplay=setupGameplaySystems({THREE,scene,player,buildings,isDriving:()=>driving,npcCount:14});
