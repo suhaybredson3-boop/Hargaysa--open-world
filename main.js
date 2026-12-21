@@ -1,3 +1,4 @@
+import { setupBuilder } from './player-builder.js';
 import { setupWorldLife } from './world-life.js';
 import { setupGameplaySystems } from './gameplay-systems.js';
 import { setupConstruction } from './construction.js';
@@ -317,6 +318,7 @@ let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.to
 let monumentCollision = null;
 function blockedAt(x,z,radius=0.8){
   if(insideBuilding)return false;
+  if(builder.blocked(x,z,radius))return true;
   if(Math.abs(x)>285-radius||Math.abs(z)>285-radius)return true;
   if(monumentCollision && monumentCollision(x,z,radius))return true;
   return buildings.some(b=>{
@@ -388,6 +390,7 @@ setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
 const gameplay=setupGameplaySystems({THREE,scene,player,buildings,isDriving:()=>driving,npcCount:14});
 const migMonument=setupMiGMonument({THREE,scene,player,camera,renderer});
 monumentCollision=migMonument.collides;
+const builder=setupBuilder({THREE,scene,camera,player,buildings,isDriving:()=>driving});
 const clock=new THREE.Clock();function animate(){
   updateInteractionPrompt();requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);gameplay.update(dt);const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x;
  if(driving){
@@ -476,6 +479,6 @@ const clock=new THREE.Clock();function animate(){
    desired.copy(focus).addScaledVector(delta,fraction);
  }
  camera.position.lerp(desired,1-Math.exp(-dt*10));camera.lookAt(focus);
- globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
+ builder.update();globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();resizeGameRenderer()});
 document.querySelector('#loading').style.display='none';
