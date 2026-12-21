@@ -1,3 +1,4 @@
+import { makeNaturalGround } from './natural-ground.js';
 import { setupBuilder } from './player-builder.js';
 import { setupWorldLife } from './world-life.js';
 import { setupGameplaySystems } from './gameplay-systems.js';
@@ -21,7 +22,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;r
 scene.add(new THREE.HemisphereLight(0xd9efff,0x806b52,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-70,110,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0xb8ad91));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),makeNaturalGround());ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const asphalt=mat(0x343a3d),sidewalk=mat(0xb9b5a9),line=mat(0xe7dfc9),white=mat(0xe9e4d8),glass=new THREE.MeshStandardMaterial({color:0x477f99,metalness:.35,roughness:.22}),sand=mat(0xc9b28d),stone=mat(0x8d887e),green=mat(0x426b42);
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 box(600,.2,600,mat(0xc2b69a),0,-.2,0);
