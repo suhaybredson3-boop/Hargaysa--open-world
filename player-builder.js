@@ -53,7 +53,25 @@ export function setupBuilder({THREE:T,scene,camera,player,buildings,isDriving}){
  p.addScaledVector(normal,extent+.015);p.x=Math.round(p.x*2)/2;p.z=Math.round(p.z*2)/2;p.y=Math.max(d[1]/2,p.y);
  return {p,d};}
  function add(x,y,z,n,c,s,a){const d=dimensions(n).map(v=>v*s);const m=n==='Tinted glass'?tinted:n==='Frosted glass'?frosted:/glass/i.test(n)?glass:mats[c]||mats[0];
- const o=new T.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(...d);o.rotation.y=a;o.castShadow=!m.transparent;o.receiveShadow=true;o.userData.build={n,c,s,a};layer.add(o);objects.set(o.uuid,o);}
+ const o=new T.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(...d);o.rotation.y=a;o.castShadow=!m.transparent;o.receiveShadow=true;o.userData.build={n,c,s,a};decorate(o,n);layer.add(o);objects.set(o.uuid,o);}
+ // Small surface details are children of the placeable collider.
+ const detailMats={dark:new T.MeshStandardMaterial({color:0x252b30}),metal:new T.MeshStandardMaterial({color:0xa6a9a6,metalness:.55,roughness:.4}),wood:new T.MeshStandardMaterial({color:0x87502e}),warm:new T.MeshStandardMaterial({color:0xe5a348,emissive:0x663000}),light:new T.MeshStandardMaterial({color:0xe0c89c})};
+ function decorate(o,n){
+ const part=(x,y,z,w,h,d,mat)=>{const m=new T.Mesh(cube,detailMats[mat]);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;o.add(m);};
+ if(/furnace|smoker/i.test(n)){
+ part(0,-.16,.505,.62,.38,.025,'dark');part(0,-.22,.525,.43,.12,.025,'warm');part(0,.28,.505,.48,.15,.025,'dark');
+ }else if(/chest|barrel|shulker box/i.test(n)){
+ part(0,.23,0,1.015,.045,1.015,'dark');part(0,.12,.52,.16,.22,.07,'metal');
+ if(n==='Barrel'){part(0,-.28,0,1.02,.07,1.02,'metal');}
+ }else if(/crafting table|smithing table|stonecutter|cartography table|loom|enchanting table/i.test(n)){
+ part(0,.47,0,1.03,.09,1.03,'wood');
+ for(let i=-1;i<=1;i++){part(i*.25,.522,0,.018,.012,.8,'dark');part(0,.523,i*.25,.8,.012,.018,'dark');}
+ }else if(/table|chair|bench|sofa|bed/i.test(n)){
+ part(0,.35,0,1,.22,1,'wood');
+ }else if(/lamp|lantern|light/i.test(n)){
+ part(0,.1,0,.65,.45,.65,'warm');part(0,.38,0,.85,.1,.85,'metal');
+ }
+ }
  function save(){try{localStorage.setItem('ztl-builder-v2',JSON.stringify([...objects.values()].map(o=>[...o.position.toArray(),o.userData.build.n,o.userData.build.c,o.userData.build.s,o.userData.build.a])));}catch{}}
  try{const saved=localStorage.getItem('ztl-builder-v2');if(saved){for(const a of JSON.parse(saved))if(a.length===7)add(...a);}else{for(const a of JSON.parse(localStorage.getItem('ztl-player-blocks')||'[]'))if(a.length===4)add(a[0],a[1],a[2],'Stone',a[3],1,0);}}catch{}
  function use(){if(!active||isDriving())return;const h=target();if(!h)return;const o=h.object;
