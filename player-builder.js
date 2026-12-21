@@ -5,6 +5,11 @@ export function setupBuilder({THREE:T,scene,camera,player,buildings,isDriving}){
  'Construction':['Brick wall','Concrete wall','Stone wall','Wood wall','Metal wall','Glass panel','Tinted glass','Frosted glass','Foundation','Floor','Roof','Column','Beam','Stairs','Ramp','Door','Window frame','Fence','Gate','Ladder'],
  'Materials':['Stone','Sand','Dirt','Gravel','Wood log','Planks','Iron ore','Copper ore','Coal','Glass block','Metal sheet'],
  'Decoration':['Table','Chair','Bed','Sofa','Shelf','Cabinet','Lamp','Street light','Planter','Bench','Rug','Sign','Pillar'],
+ 'Mining & farming':['Wooden Pickaxe','Stone Pickaxe','Iron Pickaxe','Golden Pickaxe','Diamond Pickaxe','Netherite Pickaxe','Wooden Shovel','Iron Shovel','Diamond Shovel','Wooden Hoe','Iron Hoe','Diamond Hoe'],
+ 'Adventure':['Wooden Axe','Iron Axe','Wooden Sword','Iron Sword','Diamond Sword','Netherite Sword','Bow','Crossbow','Arrow','Trident','Shield'],
+ 'Utility':['Shears','Flint and Steel','Fishing Rod','Spyglass','Brush','Clock','Compass','Recovery Compass','Map','Bucket','Water Bucket','Lava Bucket','Milk Bucket','Torch','Lantern','Soul Lantern','Lead'],
+ 'Stations':['Crafting Table','Furnace','Blast Furnace','Smoker','Stonecutter','Smithing Table','Anvil','Grindstone','Brewing Stand','Enchanting Table','Loom','Cartography Table'],
+ 'Storage':['Chest','Ender Chest','Shulker Box','Barrel'],
  'Tools':['Pickaxe','Axe','Shovel','Hammer','Hoe','Saw','Wrench','Bucket','Fishing rod','Shears','Drill','Sledgehammer','Torch','Paintbrush','Scale tool']
  };
  const palette=[['Brick',0xa65338],['Concrete',0x999b99],['Wood',0x9a663c],['White',0xf1eee3],['Red',0xc33e36],['Blue',0x3267bd],['Green',0x39884b],['Yellow',0xe5b735],['Black',0x303238]];
