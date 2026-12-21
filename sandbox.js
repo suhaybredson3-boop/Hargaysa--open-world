@@ -65,3 +65,23 @@ $('worldForm').addEventListener('submit',()=>{worldTime=$('worldTime').value;cli
 const weatherGeo=new T.BufferGeometry(), weatherPos=new Float32Array(450*3);for(let i=0;i<450;i++){weatherPos[i*3]=(Math.random()-.5)*45;weatherPos[i*3+1]=Math.random()*20;weatherPos[i*3+2]=(Math.random()-.5)*45;}weatherGeo.setAttribute('position',new T.BufferAttribute(weatherPos,3));const weather=new T.Points(weatherGeo,new T.PointsMaterial({color:0xd5edff,size:.07,transparent:true,opacity:.7}));scene.add(weather);
 const baseSky=new T.Color(0x9ec9e0),nightSky=new T.Color(0x17233d);
 function environment(t){let w=climate==='auto'?['clear','rain','wind','ice'][Math.floor(t/30)%4]:climate;let dark=worldTime==='night'?1:worldTime==='cycle'?(1-Math.cos(t*Math.PI/60))/2:0;scene.background.copy(baseSky).lerp(nightSky,dark);scene.fog.color.copy(scene.background);sun.intensity=2-dark*1.65;weather.visible=w==='rain'||w==='ice'||w==='wind';weather.position.set(x,0,z);weather.material.size=w==='ice'?.17:.07;let p=weatherGeo.attributes.position;for(let i=0;i<450;i++){let y=p.getY(i)-.14;if(y<0)y=20;p.setY(i,y);if(w==='wind'||w==='ice')p.setX(i,((p.getX(i)+22.5+.08)%45)-22.5);}p.needsUpdate=true;}
+
+const toolIcons={
+'Build tool':'<path d="M5 7l11 11M4 5l4-2 5 5-4 4z"/>',
+'Hammer':'<path d="M10 10l-6 10 3 2 7-10M5 7l4-5 10 5-3 5z"/>',
+'Pickaxe':'<path d="M12 7L4 21l3 1 8-14M3 9Q12 -1 22 9L13 5z"/>',
+'Axe':'<path d="M12 8L4 21l3 1 8-13M11 3l9 2-2 9-8-5z"/>',
+'Shovel':'<path d="M12 9L5 21l2 1 7-12M12 2l7 3-2 7-7-3z"/>',
+'Hoe':'<path d="M14 6L5 21l3 1 9-15M12 3l10 3-2 4-9-3z"/>',
+'Wrench':'<path d="M4 20l10-11Q9 1 18 2l-3 5 3 2 4-4q1 9-7 7L7 22z"/>',
+'Paint brush':'<path d="M13 10l6-8 3 3-8 8M12 9l4 5-4 6-8 2 2-8z"/>',
+'Bucket':'<path d="M4 9h16l-2 12H6zM6 9Q6 0 12 2q6-2 6 7"/>',
+'Shears':'<path d="M8 15L20 2M15 15L3 2"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="18" r="3"/>',
+'Torch':'<path d="M9 10l6 1-3 11-5-2zM12 10Q4 6 13 1q-1 4 4 5 2 5-5 4"/>',
+'Fishing rod':'<path d="M3 21Q8 2 19 2L9 21M19 2v13q0 5-4 3"/>'
+};
+const gallery=$('toolGallery');let equipped='Build tool';
+for(const [name,path] of Object.entries(toolIcons)){
+ const btn=document.createElement('button');btn.type='button';btn.innerHTML='<svg viewBox="0 0 24 24" fill="#c8a16a" stroke="#f6e3b4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg><span>'+name+'</span>';
+ btn.onclick=()=>{equipped=name;tool=name==='Build tool'?0:name==='Pickaxe'?2:1;held.visible=tool!==0;head.scale.set(tool===2?.65:.35,.13,.13);status(name+' selected');$('catalog').hidden=true;};gallery.appendChild(btn);
+}
