@@ -1,5 +1,5 @@
 // Cache the complete game after the first online visit.
-const CACHE = 'open-frontier-offline-v3';
+const CACHE = 'open-frontier-offline-v4';
 const FILES = [
  './sandbox.html','./sandbox.js','./wilderness.html','./wilderness.js','./home.html','./index.html','./style.css','./main.js',
  './world-life.js','./gameplay-systems.js','./construction.js','./mig-monument.js',
