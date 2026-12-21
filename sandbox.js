@@ -1,0 +1,42 @@
+import * as T from 'three';
+const $=id=>document.getElementById(id);
+const scene=new T.Scene();scene.background=new T.Color(0x9ec9e0);scene.fog=new T.Fog(0x9ec9e0,90,230);
+const camera=new T.PerspectiveCamera(62,1,.1,400);
+const r=new T.WebGLRenderer({antialias:false});r.setPixelRatio(1);document.body.prepend(r.domElement);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();let s=Math.min(1,1280/Math.max(innerWidth,innerHeight),720/Math.min(innerWidth,innerHeight));r.setSize(innerWidth*s,innerHeight*s,false);}resize();addEventListener('resize',resize);
+scene.add(new T.HemisphereLight(0xdcefff,0x817354,1.8));const sun=new T.DirectionalLight(0xffe8c1,2);sun.position.set(-40,70,30);scene.add(sun);
+const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.85});
+const grass=mat(0x71924c),sand=mat(0xcab47c),water=mat(0x39899d),wood=mat(0x9b683c),stone=mat(0x99998c),metal=mat(0x65777e),roof=mat(0x9d573c),leaf=mat(0x47743b),skin=mat(0xb87c56),cloth=mat(0x426b82);
+function mesh(g,m,x,y,z,parent=scene){let o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o;}
+const cube=new T.BoxGeometry(1,1,1);
+function box(m,x,y,z,w,h,d,parent=scene){let o=mesh(cube,m,x,y,z,parent);o.scale.set(w,h,d);return o;}
+let land='flat',world=new T.Group();scene.add(world);let x=0,z=0,yaw=0,pitch=.3;
+function ground(x,z){let dist=Math.hypot(x,z);if(land==='flat')return 0;if(land==='island')return Math.max(-4,Math.min(0,(78-dist)*.23));return Math.max(-4,Math.min(0,(90-Math.hypot(x-28,z))*.25));}
+function generate(){scene.remove(world);world=new T.Group();scene.add(world);const g=new T.PlaneGeometry(300,300,100,100);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,ground(p.getX(i),p.getZ(i)));g.computeVertexNormals();mesh(g,grass,0,0,0,world);if(land!=='flat'){let sea=mesh(new T.PlaneGeometry(300,300),water,0,-1.2,0,world);sea.rotation.x=-Math.PI/2;}
+let seed=45;function rand(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646;}
+for(let i=0;i<90;i++){let a=(rand()-.5)*145,b=(rand()-.5)*145;if(Math.hypot(a,b)<12||ground(a,b)<-1)continue;let h=ground(a,b);mesh(new T.CylinderGeometry(.18,.28,3,6),wood,a,h+1.5,b,world);mesh(new T.IcosahedronGeometry(1.6,1),leaf,a,h+3.4,b,world);}
+x=0;z=0;clearBuilds();} 
+const player=new T.Group();scene.add(player);
+mesh(new T.CapsuleGeometry(.23,.48,4,8),cloth,0,1.22,0,player);mesh(new T.SphereGeometry(.18,10,8),skin,0,1.79,0,player);
+for(const s of [-1,1]){mesh(new T.CapsuleGeometry(.1,.56,3,6),metal,s*.13,.47,0,player);mesh(new T.CapsuleGeometry(.085,.45,3,6),cloth,s*.32,1.17,0,player);}
+const npc=new T.Group();scene.add(npc);mesh(new T.CapsuleGeometry(.23,.48,4,8),roof,0,1.22,0,npc);mesh(new T.SphereGeometry(.18,10,8),skin,0,1.79,0,npc);for(const s of [-1,1]){mesh(new T.CapsuleGeometry(.1,.56,3,6),metal,s*.13,.47,0,npc);mesh(new T.CapsuleGeometry(.085,.45,3,6),roof,s*.32,1.17,0,npc);}
+const builds=new T.Group();scene.add(builds);let placed=[];
+function clearBuilds(){builds.clear();placed=[];}
+const types=['Wood wall','Floor','Roof','Stone wall','Metal wall','Door'];const mats=[wood,wood,roof,stone,metal,wood];let selected=0,tool=0;const tools=['Build tool','Hammer','Pickaxe'];let target=null;
+const ghost=box(new T.MeshBasicMaterial({color:0x7df2a2,wireframe:true,transparent:true,opacity:.8}),0,0,0,1,1,1);
+function dimensions(i){return i===1?[2,.18,2]:i===2?[2,.22,2]:i===5?[.9,1.9,.18]:[2,2,.18];}
+function aim(){let ax=x-Math.sin(yaw)*3,az=z-Math.cos(yaw)*3;let gx=Math.round(ax),gz=Math.round(az);let gy=Math.max(-1.1,ground(gx,gz));return [gx,gy,gz];}
+function updateGhost(){target=aim();let [a,b,c]=target;let [w,h,d]=dimensions(selected);ghost.position.set(a,b+h/2,c);ghost.scale.set(w,h,d);}
+function status(msg=''){$('status').textContent=types[selected]+' · '+tools[tool]+(msg?' · '+msg:'');}
+$('bag').onclick=()=>{selected=(selected+1)%types.length;status();updateGhost();};
+$('tool').onclick=()=>{tool=(tool+1)%tools.length;status();};
+$('build').onclick=()=>{if(tool!==0){status('Select Build tool to place');return;}let [a,b,c]=aim(),[w,h,d]=dimensions(selected);if(b<-.9){status('Too deep');return;}if(placed.length>=300){status('Build limit');return;}let o=box(mats[selected],a,b+h/2,c,w,h,d,builds);placed.push(o);status('Placed');};
+$('remove').onclick=()=>{let [a,b,c]=aim();let best=null,dist=2;for(const o of placed){let d=Math.hypot(o.position.x-a,o.position.z-c);if(d<dist){dist=d;best=o;}}if(best){builds.remove(best);placed=placed.filter(o=>o!==best);status('Removed');}else status('Nothing nearby');};
+$('land').onchange=()=>{land=$('land').value;generate();status('New terrain');};
+const j=$('joy'),knob=$('knob'),look=$('look');let jid=null,lid=null,lx=0,ly=0,jx=0,jy=0;
+function moveJoy(e){let b=j.getBoundingClientRect(),a=e.clientX-b.left-b.width/2,c=e.clientY-b.top-b.height/2,d=Math.hypot(a,c),m=36;if(d>m){a*=m/d;c*=m/d;}jx=a/m;jy=c/m;knob.style.transform='translate('+a+'px,'+c+'px)';}
+j.onpointerdown=e=>{jid=e.pointerId;j.setPointerCapture(jid);moveJoy(e);};j.onpointermove=e=>{if(e.pointerId===jid)moveJoy(e);};function stop(e){if(e.pointerId===jid){jid=null;jx=jy=0;knob.style.transform='';}}j.onpointerup=j.onpointercancel=stop;
+look.onpointerdown=e=>{lid=e.pointerId;lx=e.clientX;ly=e.clientY;look.setPointerCapture(lid);};look.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.008;pitch=Math.max(.1,Math.min(1,pitch+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;};look.onpointerup=look.onpointercancel=()=>lid=null;
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+generate();status();const clock=new T.Clock();let time=0;
+function frame(){requestAnimationFrame(frame);let dt=Math.min(.05,clock.getDelta());time+=dt;let a=jx+(keys.d?1:0)-(keys.a?1:0),b=jy+(keys.s?1:0)-(keys.w?1:0),n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let dx=a*Math.cos(yaw)+b*Math.sin(yaw),dz=-a*Math.sin(yaw)+b*Math.cos(yaw);let nx=Math.max(-70,Math.min(70,x+dx*dt*5)),nz=Math.max(-70,Math.min(70,z+dz*dt*5));if(ground(nx,nz)>=-1.1){x=nx;z=nz;}let h=ground(x,z);player.position.set(x,h,z);if(Math.hypot(dx,dz)>.02)player.rotation.y=Math.atan2(dx,dz);let tx=x+5*Math.sin(time*.12),tz=z+5*Math.cos(time*.12);npc.position.set(tx,Math.max(-1.1,ground(tx,tz)),tz);npc.rotation.y=time*.12;camera.position.set(x+Math.sin(yaw)*7,h+3+Math.sin(pitch)*4,z+Math.cos(yaw)*7);camera.lookAt(x,h+1.2,z);updateGhost();r.render(scene,camera);}frame();
