@@ -1,40 +1,31 @@
-# Hargeysa Open World
+# OPEN FRONTIER — Open-World Life Simulation
 
-A mobile-friendly, Hargeisa-inspired browser 3D open-world life-simulation prototype made with Three.js.
+A freely explorable 3D world prototype built with Three.js. This is not a recreation of Hargeisa or any single real city.
 
-## Run on Android (Acode)
-1. Open this repository in Acode.
-2. Open `index.html`.
-3. Start Acode's preview / local server (do not open the file as plain text).
-4. Browser preview currently loads Three.js from jsDelivr, so it needs internet. The Android APK build bundles Three.js locally for offline play.
+## World direction
+The intended world is a large, continuous-feeling frontier with distinct natural regions: forests, mountains, deserts, rivers, lakes, grasslands, villages and settlements. Exploration, discovery, building, farming, trade and everyday life are core pillars.
 
-You can also deploy the repository with GitHub Pages or Vercel.
+## Current prototype status
+The repository currently contains a Three.js browser prototype and existing gameplay modules. Some systems are standalone modules and are not necessarily connected to the playable scene yet. The current city environment is still an early procedural test environment; it is not yet a seamless, fully explorable planet or finished open world.
 
 ## Controls
-- Four-way mobile movement pad: walk / steer.
+- Mobile movement pad: walk / steer.
 - Drag on the game screen: rotate the camera.
-- DRIVE button: enter the car when standing close to it, or leave it.
+- DRIVE: enter a nearby vehicle or exit it.
 - CAMERA: switch camera distance.
-- Hold SPRINT to run faster; tap JUMP to jump.
+- Hold SPRINT to run; tap JUMP to jump.
 - RESET: return to the starting position.
-- Keyboard: WASD / arrow keys; Shift to sprint; Space to jump; E to interact with a nearby car or building.
+- Keyboard: WASD / arrows; Shift to sprint; Space to jump; E to interact.
 
-## Hargeisa MiG-17 War Memorial
-The Hargeisa MiG-17 War Memorial is included as a procedural Three.js landmark. Its aircraft geometry is generated locally at runtime in `mig-monument.js`, with a stepped plinth, plaque, plaza details, waypoint and sightseeing mission.
+## Technical notes
+- Three.js browser game, not a Godot project at present.
+- Existing GLB character asset is in `assets/model.glb`.
+- Mobile optimization is important; target devices have limited memory and graphics performance.
+- No claim of completed Android APK or tested mobile performance is made until actually built and tested.
 
-The model is a proportioned game recreation informed by public photographs, not a photogrammetry scan or surveyed 1:1 replica.
-
-## Current prototype
-- Procedural 3D city blocks, asphalt roads, sidewalks and road markings.
-- Several building styles, glass windows, a central globe monument and trees.
-- Third-person player movement with basic building collision.
-- A drivable demo car with basic steering and building collision.
-- Mobile movement pad, touch camera, camera-distance toggle and reset.
-- Three enterable demo interiors (hospital, city hall and mall).
-- Basic jobs, money, construction, missions and NPC systems are present in separate modules.
-
-## Accuracy note
-This is a Hargeisa-inspired prototype, not yet a surveyed 1:1 copy of Hargeisa. Accurate street geometry, recognizable local buildings, local signage, detailed assets, traffic and pedestrians still need dedicated development and testing.
-
-## Performance
-The scene uses lightweight procedural geometry and capped pixel ratio for mobile browsers. Performance depends on the phone and browser.
+## Next development priorities
+1. Replace the fixed city test area with a scalable explorable terrain/world foundation.
+2. Create distinct natural biomes and transitions between them.
+3. Connect exploration/discovery, player progression, NPC life and building systems.
+4. Integrate and test the supplied GLB character and animations.
+5. Optimize the scene for Android touch controls and stable performance.
