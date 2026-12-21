@@ -54,6 +54,22 @@ function wind(t){
  m[k+12]=x+wave;m[k+14]=z+wave*.35;
  }leaves.instanceMatrix.needsUpdate=true;
 }
+// Procedural non-voxel third-person human placeholder (replaceable with a GLB character later).
+const player=new T.Group();scene.add(player);
+const skin=new T.MeshStandardMaterial({color:0xb98562,roughness:.88});
+const shirt=new T.MeshStandardMaterial({color:0x345d83,roughness:.92});
+const trousers=new T.MeshStandardMaterial({color:0x343a43,roughness:1});
+const shoes=new T.MeshStandardMaterial({color:0x242321,roughness:1});
+function capsule(parent,mat,r,len,x,y,z){const mesh=new T.Mesh(new T.CapsuleGeometry(r,len,3,6),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+const torso=capsule(player,shirt,.34,.62,0,1.32,0);
+const head=new T.Mesh(new T.SphereGeometry(.23,12,10),skin);head.position.set(0,2.08,0);head.castShadow=true;player.add(head);
+const hair=new T.Mesh(new T.SphereGeometry(.235,12,8,0,Math.PI*2,0,Math.PI*.55),new T.MeshStandardMaterial({color:0x29221e}));hair.position.set(0,2.12,0);player.add(hair);
+const armL=new T.Group(),armR=new T.Group();armL.position.set(-.43,1.65,0);armR.position.set(.43,1.65,0);player.add(armL,armR);
+capsule(armL,shirt,.13,.38,0,-.25,0);capsule(armL,skin,.105,.28,0,-.58,0);
+capsule(armR,shirt,.13,.38,0,-.25,0);capsule(armR,skin,.105,.28,0,-.58,0);
+const legL=new T.Group(),legR=new T.Group();legL.position.set(-.18,.92,0);legR.position.set(.18,.92,0);player.add(legL,legR);
+capsule(legL,trousers,.16,.42,0,-.27,0);capsule(legL,shoes,.13,.12,0,-.57,-.06);
+capsule(legR,trousers,.16,.42,0,-.27,0);capsule(legR,shoes,.13,.12,0,-.57,-.06);
 const pos=new T.Vector3(0,0,0),keys=new Set();let yaw=0,pitch=.12,drag=null;
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 renderer.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);});
@@ -61,4 +77,4 @@ renderer.domElement.style.touchAction='none';
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=Math.max(-1,Math.min(1,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
 const clock=new T.Clock();let elapsed=0;
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;wind(elapsed);const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);pos.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*dt*8;pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*dt*8;pos.x=Math.max(-140,Math.min(140,pos.x));pos.z=Math.max(-140,Math.min(140,pos.z));pos.y=height(pos.x,pos.z)+1.7;sun.position.set(pos.x+40,80,pos.z+30);sun.target.position.set(pos.x,0,pos.z);camera.position.copy(pos);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-pitch;renderer.render(scene,camera);});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;wind(elapsed);const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);pos.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*dt*8;pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*dt*8;pos.x=Math.max(-140,Math.min(140,pos.x));pos.z=Math.max(-140,Math.min(140,pos.z));pos.y=height(pos.x,pos.z);player.position.set(pos.x,pos.y,pos.z);player.rotation.y=yaw;const moving=Math.min(1,Math.hypot(f,s));const stride=Math.sin(elapsed*9)*moving;legL.rotation.x=stride*.65;legR.rotation.x=-stride*.65;armL.rotation.x=-stride*.48;armR.rotation.x=stride*.48;sun.position.set(pos.x+40,80,pos.z+30);sun.target.position.set(pos.x,0,pos.z);const back=new T.Vector3(Math.sin(yaw)*6,3.2,Math.cos(yaw)*6);camera.position.set(pos.x+back.x,pos.y+back.y,pos.z+back.z);camera.lookAt(pos.x,pos.y+1.25,pos.z);renderer.render(scene,camera);});
