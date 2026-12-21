@@ -16,11 +16,30 @@ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=height(x,z);p.setY(i,
 land.setAttribute('color',new T.Float32BufferAttribute(colors,3));land.computeVertexNormals();
 scene.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1})));
 let seed=42;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-const count=180, trunk=new T.InstancedMesh(new T.CylinderGeometry(.13,.28,3,7),new T.MeshStandardMaterial({color:0x705039}),count);
-const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x527b3e}),count);
-const dummy=new T.Object3D();
-for(let i=0;i<count;i++){let x=(rand()-.5)*270,z=(rand()-.5)*270;if(Math.abs(x)<8&&Math.abs(z)<12)x+=15;let y=height(x,z),s=.75+rand()*.6;dummy.position.set(x,y+1.5*s,z);dummy.scale.set(s,s,s);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix);dummy.position.set(x,y+3.4*s,z);dummy.scale.set(1.7*s,2*s,1.7*s);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);}
-scene.add(trunk,leaves);
+// Lightweight layered woodland: trunks, angled branches and irregular crowns.
+const count=180, dummy=new T.Object3D();
+const bark=new T.MeshStandardMaterial({color:0x72513a,roughness:1});
+const trunk=new T.InstancedMesh(new T.CylinderGeometry(.12,.28,3,7),bark,count);
+const branches=new T.InstancedMesh(new T.CylinderGeometry(.045,.12,1.8,5),bark,count*2);
+const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),count*4);
+const up=new T.Vector3(0,1,0);
+for(let i=0;i<count;i++){
+ let x=(rand()-.5)*270,z=(rand()-.5)*270;if(Math.abs(x)<8&&Math.abs(z)<12)x+=15;
+ let y=height(x,z),s=.75+rand()*.6,angle=rand()*Math.PI*2;
+ dummy.rotation.set(0,angle,0);dummy.position.set(x,y+1.5*s,z);dummy.scale.set(s,s,s);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix);
+ for(let j=0;j<2;j++){
+  let t=angle+j*Math.PI,dir=new T.Vector3(Math.cos(t)*.65,1,Math.sin(t)*.65).normalize();
+  dummy.position.set(x,y+2.7*s,z).addScaledVector(dir,.75*s);
+  dummy.quaternion.setFromUnitVectors(up,dir);dummy.scale.set(s,s,s);dummy.updateMatrix();branches.setMatrixAt(i*2+j,dummy.matrix);
+ }
+ let tint=new T.Color().setHSL(.22+rand()*.06,.32+rand()*.15,.23+rand()*.10);
+ for(let j=0;j<4;j++){
+  let t=angle+j*2.1,offset=j===0?0:1.0*s;
+  dummy.rotation.set(0,t,0);dummy.position.set(x+Math.cos(t)*offset,y+(j===0?4.2:3.5)*s,z+Math.sin(t)*offset);
+  dummy.scale.set(1.25*s,(j===0?1.65:1.1)*s,1.25*s);dummy.updateMatrix();leaves.setMatrixAt(i*4+j,dummy.matrix);leaves.setColorAt(i*4+j,tint);
+ }
+}
+scene.add(trunk,branches,leaves);
 const pos=new T.Vector3(0,0,0),keys=new Set();let yaw=0,pitch=.12,drag=null;
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 renderer.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);});
