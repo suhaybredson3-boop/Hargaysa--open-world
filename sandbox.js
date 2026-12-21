@@ -25,14 +25,15 @@ const builds=new T.Group();scene.add(builds);let placed=[];
 function clearBuilds(){builds.clear();placed=[];}
 const resources={wood:0,stone:0};const harvestables=[];
 const types=['Wood wall','Floor','Roof','Stone wall','Metal wall','Door'];const mats=[wood,wood,roof,stone,metal,wood];let selected=0,tool=0;const tools=['Build tool','Hammer','Pickaxe'];let target=null;
+const held=new T.Group();player.add(held);held.position.set(.37,1.05,.25);const handle=mesh(new T.CylinderGeometry(.035,.045,.65,8),wood,0,.12,0,held);handle.rotation.x=.45;const head=box(metal,0,.43,.14,.35,.13,.13,held);held.visible=false;
 const ghost=box(new T.MeshBasicMaterial({color:0x7df2a2,wireframe:true,transparent:true,opacity:.8}),0,0,0,1,1,1);
 function dimensions(i){return i===1?[2,.18,2]:i===2?[2,.22,2]:i===5?[.9,1.9,.18]:[2,2,.18];}
 function aim(){let ax=x-Math.sin(yaw)*3,az=z-Math.cos(yaw)*3;let gx=Math.round(ax),gz=Math.round(az);let gy=Math.max(-1.1,ground(gx,gz));return [gx,gy,gz];}
 function updateGhost(){target=aim();let [a,b,c]=target;let [w,h,d]=dimensions(selected);ghost.position.set(a,b+h/2,c);ghost.scale.set(w,h,d);}
 function status(msg=''){$('status').textContent=types[selected]+' · '+tools[tool]+' · Wood '+resources.wood+' / Stone '+resources.stone+(msg?' · '+msg:'');}
 $('bag').onclick=()=>{selected=(selected+1)%types.length;status();updateGhost();};
-$('tool').onclick=()=>{tool=(tool+1)%tools.length;status();};
-$('build').onclick=()=>{if(tool!==0){let best=null,dist=5;for(const item of harvestables){if((tool===1&&item.kind!=='wood')||(tool===2&&item.kind!=='stone'))continue;let d=Math.hypot(item.x-x,item.z-z);if(d<dist){dist=d;best=item;}}if(!best){status(tool===1?'Move near a tree':'Move near a rock');return;}world.remove(best.obj);harvestables.splice(harvestables.indexOf(best),1);resources[best.kind]+=3;status('Gathered '+best.kind);return;}let [a,b,c]=aim(),[w,h,d]=dimensions(selected);if(b<-.9){status('Too deep');return;}if(placed.length>=300){status('Build limit');return;}let o=box(mats[selected],a,b+h/2,c,w,h,d,builds);placed.push(o);status('Placed');};
+$('tool').onclick=()=>{tool=(tool+1)%tools.length;held.visible=tool!==0;head.scale.set(tool===2?.65:.35,.13,.13);status();};
+$('build').onclick=()=>{if(tool!==0){let best=null,dist=5;for(const item of harvestables){if((tool===1&&item.kind!=='wood')||(tool===2&&item.kind!=='stone'))continue;let d=Math.hypot(item.x-x,item.z-z);if(d<dist){dist=d;best=item;}}if(!best){status(tool===1?'Move near a tree':'Move near a rock');return;}world.remove(best.obj);harvestables.splice(harvestables.indexOf(best),1);resources[best.kind]+=3;status('Gathered '+best.kind);return;}let [a,b,c]=aim(),[w,h,d]=dimensions(selected);if(b<-.9){status('Too deep');return;}if(placed.length>=300){status('Build limit');return;}const cost=selected===3||selected===4?'stone':'wood';if(resources[cost]<1){status('Gather '+cost+' first');return;}resources[cost]--;let o=box(mats[selected],a,b+h/2,c,w,h,d,builds);placed.push(o);status('Placed');};
 $('remove').onclick=()=>{let [a,b,c]=aim();let best=null,dist=2;for(const o of placed){let d=Math.hypot(o.position.x-a,o.position.z-c);if(d<dist){dist=d;best=o;}}if(best){builds.remove(best);placed=placed.filter(o=>o!==best);status('Removed');}else status('Nothing nearby');};
 $('land').onchange=()=>{land=$('land').value;generate();status('New terrain');};
 const j=$('joy'),knob=$('knob'),look=$('look');let jid=null,lid=null,lx=0,ly=0,jx=0,jy=0;
