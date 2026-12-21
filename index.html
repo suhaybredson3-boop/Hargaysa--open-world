@@ -29,4 +29,9 @@
 <div id="toast">Ku soo dhowow Open Frontier.</div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
 <script type="module" src="main.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+ navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
 </body></html>
