@@ -1,3 +1,4 @@
+import { setupLegendWorld } from './legend-world.js';
 import { setupWorldLife } from './world-life.js';
 import { setupGameplaySystems } from './gameplay-systems.js';
 import { setupConstruction } from './construction.js';
@@ -302,7 +303,7 @@ let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.to
 let monumentCollision = null;
 function blockedAt(x,z,radius=0.8){
   if(insideBuilding)return false;
-  if(Math.abs(x)>285-radius||Math.abs(z)>285-radius)return true;
+  if(Math.abs(x)>1400-radius||Math.abs(z)>1400-radius)return true;
   if(monumentCollision && monumentCollision(x,z,radius))return true;
   return buildings.some(b=>{
     const minX=b.x-b.w/2,maxX=b.x+b.w/2,minZ=b.z-b.d/2,maxZ=b.z+b.d/2;
@@ -368,6 +369,7 @@ function drawMinimap(){
  c.restore();
 }
 
+setupLegendWorld({THREE,scene,buildings});
 setupConstruction({THREE,scene,player,car,buildings,isDriving:()=>driving});
 setupWorldLife({THREE,scene,player,buildings,isDriving:()=>driving});
 const gameplay=setupGameplaySystems({THREE,scene,player,buildings,isDriving:()=>driving,npcCount:14});
