@@ -44,7 +44,22 @@ box(22,10,1,mat(0x174d88),-93,0,-39);box(13,1,1.1,mat(0xffffff),-93,6,-38.3);
 // Globe monument: pedestal + sphere
 box(4,8,4,white,0,0,0);const globe=new THREE.Mesh(new THREE.SphereGeometry(4,24,16),new THREE.MeshStandardMaterial({color:0x438d9a,roughness:.5}));globe.position.set(0,12,0);globe.castShadow=true;scene.add(globe);
 // Trees and palms as simple low-cost geometry
-function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,4,7),mat(0x765337));trunk.position.set(x,2,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.3,8,6),green);crown.position.set(x,5,z);crown.scale.y=1.2;scene.add(crown)}
+// Branched trees with irregular clusters instead of a single spherical crown.
+const bark=mat(0x705039),leafMats=[mat(0x466b39),mat(0x527b40),mat(0x64854a)];
+const trunkGeo=new THREE.CylinderGeometry(.22,.46,4,7);
+const branchGeo=new THREE.CylinderGeometry(.07,.18,2.1,6);
+const leafGeo=new THREE.IcosahedronGeometry(1,1);
+function tree(x,z){
+ const trunk=new THREE.Mesh(trunkGeo,bark);trunk.position.set(x,2,z);trunk.castShadow=true;scene.add(trunk);
+ for(let j=0;j<5;j++){
+   const a=j*Math.PI*2/5+x*.13,dx=Math.cos(a),dz=Math.sin(a);
+   const branch=new THREE.Mesh(branchGeo,bark);branch.position.set(x+dx*.65,3.7,z+dz*.65);
+   branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx*.7,.85,dz*.7).normalize());scene.add(branch);
+   const crown=new THREE.Mesh(leafGeo,leafMats[j%3]);crown.position.set(x+dx*1.35,4.8+(j%2)*.5,z+dz*1.35);
+   crown.scale.set(1.45,1.35,1.45);crown.castShadow=true;scene.add(crown);
+ }
+ const top=new THREE.Mesh(leafGeo,leafMats[1]);top.position.set(x,5.7,z);top.scale.set(1.7,1.5,1.7);scene.add(top);
+}
 for(let i=-170;i<=170;i+=15){tree(i,-12);tree(i,12);tree(-12,i);tree(12,i)}
 // Player character: articulated human-style 3D model (procedural, no external asset required).
 const player=new THREE.Group();
@@ -438,7 +453,29 @@ const clock=new THREE.Clock();function animate(){
    humanRig.leftArm.rotation.x=-gait*.42;humanRig.rightArm.rotation.x=gait*.42;
    humanRig.leftArm.rotation.z=.04;humanRig.rightArm.rotation.z=-.04;
  }
- const target=driving?car:player;const dist=insideBuilding?8:(third?9:3.2);const desired=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*dist,Math.cos(yaw)*dist).add(target.position);camera.position.lerp(desired,.12);camera.lookAt(target.position.x,target.position.y+1.2,target.position.z);
+ const target=driving?car:player;
+ // Third-person orbit follows the character's heading, keeping the body in view.
+ const dist=insideBuilding?4:(driving?8:(third?5.2:3.2));
+ const angle=(driving?car.rotation.y:player.rotation.y)+yaw;
+ const focus=target.position.clone().add(new THREE.Vector3(0,driving?1.1:1.35,0));
+ const offset=new THREE.Vector3(Math.sin(angle)*dist,2.2+pitch*dist,Math.cos(angle)*dist);
+ const desired=target.position.clone().add(offset);
+ // Shorten the camera boom near building walls.
+ if(!insideBuilding){
+   const delta=desired.clone().sub(focus);
+   let fraction=1;
+   for(const b of buildings){
+     let lo=0,hi=1;
+     for(const axis of ['x','z']){
+       const center=b[axis],half=(axis==='x'?b.w:b.d)/2+.25;
+       if(Math.abs(delta[axis])<1e-6){if(focus[axis]<center-half||focus[axis]>center+half){hi=-1;break;}}
+       else {let a=(center-half-focus[axis])/delta[axis],c=(center+half-focus[axis])/delta[axis];if(a>c)[a,c]=[c,a];lo=Math.max(lo,a);hi=Math.min(hi,c);}
+     }
+     if(lo<=hi&&hi>=0&&lo>=0&&focus.y+delta.y*lo<b.h)fraction=Math.min(fraction,Math.max(.12,lo-.05));
+   }
+   desired.copy(focus).addScaledVector(delta,fraction);
+ }
+ camera.position.lerp(desired,1-Math.exp(-dt*10));camera.lookAt(focus);
  globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();resizeGameRenderer()});
 document.querySelector('#loading').style.display='none';
