@@ -18,4 +18,9 @@ small{display:block;margin-top:18px;color:#c1cbd0;font-size:11px}
 <h1>OPEN FRONTIER</h1><p>EXPLORE · BUILD · SURVIVE</p>
 <a href="index.html">PLAY GAME</a>
 <small>Explore the city. Build your everyday life.</small>
-</main></body></html>
+</main><script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+ navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body></html>
