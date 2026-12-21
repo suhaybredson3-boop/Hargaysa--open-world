@@ -41,7 +41,7 @@ export function setupTools(c){
     const r=mk(M.rope,a[0]+d.x/2,a[1]+.95+d.y/2,a[2]+d.z/2,.06,.06,d.length(),g);r.lookAt(b[0],b[1]+.95,b[2]);ropes.push({a,b,g});}
 
   /* ---------- placed blocks ---------- */
-  function blockRecord(o){return [o.userData.type,o.position.x,o.position.y,o.position.z,o.rotation.y,o.userData.paint??-1,o.userData.carved?1:0];}
+  function blockRecord(o){return [o.userData.type,o.position.x,o.position.y,o.position.z,o.rotation.y,o.userData.paint??-1,o.userData.carved?1:0,o.scale?.x??1,o.scale?.y??1,o.scale?.z??1];}
   const PAINTS=[0xc44843,0x416bc1,0x4d8247,0xe5b63d,0xeee8da,0x8a5ab5,0x2c2f33].map(col=>new T.MeshStandardMaterial({color:col,roughness:.8}));
   const smooth=new T.MeshStandardMaterial({color:0xdcb782,roughness:.35});
   function paint(o,i){o.userData.paint=i;const material=i===99?smooth:PAINTS[i]||c.mats[o.userData.type];const meshes=[];if(o.isMesh)meshes.push(o);else if(o.traverse)o.traverse(n=>{if(n.isMesh)meshes.push(n);});for(const mesh of meshes){if(!mesh.userData.baseMaterial)mesh.userData.baseMaterial=mesh.material;const next=mesh.userData.baseMaterial.clone();if(next.color&&material.color)next.color.copy(material.color);if(i===99){next.roughness=.35;next.metalness=.08;}mesh.material=next;}dirty=true;}
@@ -126,6 +126,7 @@ export function setupTools(c){
     for(const [id,name] of[['tools','My tools'],['craft','Craft'],['mats','Materials'],['blocks','Blocks'],['construction','Construction'],['decoration','Decoration']])el('button',{textContent:name,className:tab===id?'on':'',onclick:()=>{pick=null;openInv(id);}},tabs);
     el('button',{textContent:'Close ✕',onclick:()=>inv.hidden=true},tabs);
     const info=el('div',{id:'invInfo'},inv),body=el('div',{id:'invBody'},inv);
+    if(['blocks','construction','decoration'].includes(tab)){const sizes=el('div',{id:'buildSizeControls'},body);el('b',{textContent:'Build size: '+(c.getBuildScale?.()||1)+'×'},sizes);for(const scale of [.5,1,1.5,2,3])el('button',{textContent:scale+'×',className:(c.getBuildScale?.()||1)===scale?'on':'',onclick:()=>{c.setBuildScale?.(scale);drawInv();say('Build size set to '+scale+'×');}},sizes);}
     if(tab==='mats'){const g=el('div',{className:'grid'},body);for(const k of RES)el('button',{innerHTML:'<b>'+(creative()?'∞':mats[k]||0)+'</b><span>'+k+'</span>'},g);return;}
     if(['blocks','construction','decoration'].includes(tab)){
       const groups=Object.entries(c.catalog||{Blocks:c.types});let shown=0;
@@ -289,7 +290,7 @@ export function setupTools(c){
     if(data){
       mats=data.mats||{};if(!creative())owned=new Set(data.owned.filter(k=>ITEM[k]));wear=data.wear||{};hotbar=data.hotbar.map(k=>ITEM[k]?k:null);stores=data.stores||{};
       for(const id of data.gone){const h=c.harvestables.find(h=>h.id===id);if(h)fell(h,false);gone.add(id);}
-      for(const [type,x,y,z,ry,col,carved] of data.blocks){const o=makeBlock(type,x,y,z);o.rotation.y=ry;if(col>=0)paint(o,col);if(carved)carve(o);}
+      for(const [type,x,y,z,ry,col,carved,sx,sy,sz] of data.blocks){const o=makeBlock(type,x,y,z);o.rotation.y=ry;if(Number.isFinite(sx)&&Number.isFinite(sy)&&Number.isFinite(sz))o.scale.set(sx,sy,sz);if(col>=0)paint(o,col);if(carved)carve(o);}
       for(const [id,x,z,ry,store,follow] of data.objects)if(ITEM[id])addObject(id,x,z,ry,store).follow=follow;
       for(const [x,z,seed,growth,water] of data.plots)addPlot({x,z,seed,growth,water});for(const [x,z] of data.holes)addHole(x,z);for(const [a,b] of data.ropes)addRope(a,b);
       c.setPosition(...data.pos);for(const id of['flashlight','lantern'])if(data.lightOn?.[id])toggleLight(id);
