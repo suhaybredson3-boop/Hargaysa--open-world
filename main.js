@@ -404,7 +404,10 @@ const clock=new THREE.Clock();function animate(){
    speed*=.985;player.position.copy(car.position);
  }else{
    player.rotation.y-=turn*dt*2.2;
-   const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);
+   // In first-person, movement follows the camera's horizontal look direction.
+   // In third-person, movement remains relative to the character's facing direction.
+   const movementAngle=player.rotation.y+(cameraMode==='first'?yaw:0);
+   const dir=new THREE.Vector3(0,0,forward).applyAxisAngle(new THREE.Vector3(0,1,0),movementAngle);
    if(dir.lengthSq()>1)dir.normalize();
    const walkSpeed=sprintHeld?15:9;
    moveWithCollision(player,dir.x*dt*walkSpeed,dir.z*dt*walkSpeed,.7);
