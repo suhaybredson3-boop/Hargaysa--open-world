@@ -296,7 +296,7 @@ function updateInteractionPrompt(){
   interactButton.style.display=action?'block':'none';
   if(action)interactButton.textContent=action.label;
 }
-document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{cameraMode=cameraMode==='third'?'first':'third';document.querySelector('#camera').textContent=cameraMode==='first'?'THIRD PERSON':'FIRST PERSON';document.querySelector('#toast').textContent=cameraMode==='first'?'First-person camera':'Third-person camera';};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
+document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{cameraMode=cameraMode==='third'?'first':'third';document.querySelector('#camera').textContent='VIEW: '+(cameraMode==='first'?'FIRST PERSON':'THIRD PERSON');document.querySelector('#toast').textContent=cameraMode==='first'?'First-person camera':'Third-person camera';};document.querySelector('#reset').onclick=()=>{driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};
 const moveButtons=[
   ['move-up','w',0,-1],['move-down','s',0,1],
