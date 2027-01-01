@@ -1,9 +1,11 @@
 // Cache the complete game after the first online visit.
-const CACHE = 'open-frontier-offline-v5';
+const CACHE = 'open-frontier-offline-v6';
 const FILES = [
  './sandbox.html','./sandbox.js','./tools.js','./tool-models.js','./tool-data.js','./wilderness.html','./wilderness.js','./home.html','./index.html','./style.css','./main.js',
  './world-life.js','./gameplay-systems.js','./construction.js','./mig-monument.js',
  './progression.js','./npc-citizens.js','./jobs-expanded.js','./missions.js','./player-profile.js',
+ './city/index.js','./city/layout.js','./city/materials.js','./city/batch.js','./city/signs.js',
+ './city/buildings.js','./city/districts.js','./city/landmarks.js','./city/nature.js','./city/roads.js',
  './vendor/three.module.js','./vendor/loaders/GLTFLoader.js','./vendor/utils/BufferGeometryUtils.js',
  './assets/zero-to-legend-logo.svg','./assets/model.glb'
 ];
