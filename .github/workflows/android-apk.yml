@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'main.js'
+      - 'city/**'
       - 'home.html'
       - 'sandbox.html'
       - 'sandbox.js'

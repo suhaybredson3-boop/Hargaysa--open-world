@@ -29,3 +29,6 @@ The repository currently contains a Three.js browser prototype and existing game
 3. Connect exploration/discovery, player progression, NPC life and building systems.
 4. Integrate and test the supplied GLB character and animations.
 5. Optimize the scene for Android touch controls and stable performance.
+
+## Legend City environment (`city/`)
+`main.js` calls `setupCity()` once and `city.update()` each frame. Edit `city/layout.js` to move roads, bridges, piers or map limits. The play area is 1180 x 1180 m, bounded by mountains (north), ocean (south) and the map edge.
