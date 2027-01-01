@@ -139,7 +139,7 @@ function playCharacterAction(name){
   activeCharacterAction=next;
 }
 const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xb9c4c8,.4));chassis.position.y=.65;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2),glass);cabin.position.set(0,1.35,-.15);car.add(cabin);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x202326));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}car.position.set(8,0,22);scene.add(car);
-let driving=false,third=true,yaw=0,pitch=.18,speed=0;
+let driving=false,cameraMode='third',yaw=0,pitch=.18,speed=0;
 let sprintHeld=false,jumpVelocity=0,grounded=true;
 const keys={};
 function jump(){
@@ -277,7 +277,7 @@ function updateInteractionPrompt(){
   interactButton.style.display=action?'block':'none';
   if(action)interactButton.textContent=action.label;
 }
-document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{third=!third;document.querySelector('#toast').textContent=third?'Third-person camera':'Closer camera'};document.querySelector('#reset').onclick=()=>{insideBuilding=null;for(const room of interiorRooms)room.visible=false;driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
+document.querySelector('#drive').onclick=toggleDrive;document.querySelector('#camera').onclick=()=>{cameraMode=cameraMode==='third'?'first':'third';document.querySelector('#camera').textContent='VIEW: '+(cameraMode==='first'?'FIRST PERSON':'THIRD PERSON');document.querySelector('#toast').textContent=cameraMode==='first'?'First-person camera':'Third-person camera';};document.querySelector('#reset').onclick=()=>{insideBuilding=null;for(const room of interiorRooms)room.visible=false;driving=false;player.position.set(8,0,28);car.position.set(8,0,22);yaw=0;pitch=.18;speed=0;jumpVelocity=0;grounded=true;sprintHeld=false;document.querySelector('#mode').textContent='MODE: WALK';document.querySelector('#toast').textContent='Back to the starting point'};
 let joy={x:0,y:0};
 const moveButtons=[
   ['move-up','w',0,-1],['move-down','s',0,1],
@@ -385,7 +385,9 @@ const clock=new THREE.Clock();function animate(){
    speed*=.985;player.position.copy(car.position);
  }else{
    player.rotation.y-=turn*dt*2.2;
-   const dir=new THREE.Vector3(0,0,forward).applyQuaternion(player.quaternion);
+   // First-person movement follows camera yaw; third-person stays relative to player facing.
+   const movementAngle=player.rotation.y+(cameraMode==='first'?yaw:0);
+   const dir=new THREE.Vector3(0,0,forward).applyAxisAngle(new THREE.Vector3(0,1,0),movementAngle);
    if(dir.lengthSq()>1)dir.normalize();
    const walkSpeed=sprintHeld?15:9;
    moveWithCollision(player,dir.x*dt*walkSpeed,dir.z*dt*walkSpeed,.7);
@@ -438,28 +440,37 @@ const clock=new THREE.Clock();function animate(){
    humanRig.leftArm.rotation.z=.04;humanRig.rightArm.rotation.z=-.04;
  }
  const target=driving?car:player;
- // Third-person orbit follows the character's heading, keeping the body in view.
- const dist=insideBuilding?4:(driving?8:(third?5.2:3.2));
- const angle=(driving?car.rotation.y:player.rotation.y)+yaw;
- const focus=target.position.clone().add(new THREE.Vector3(0,driving?1.1:1.35,0));
- const offset=new THREE.Vector3(Math.sin(angle)*dist,2.2+pitch*dist,Math.cos(angle)*dist);
- const desired=target.position.clone().add(offset);
- // Shorten the camera boom near building walls.
- if(!insideBuilding){
-   const delta=desired.clone().sub(focus);
-   let fraction=1;
-   for(const b of buildings){
-     let lo=0,hi=1;
-     for(const axis of ['x','z']){
-       const center=b[axis],half=(axis==='x'?b.w:b.d)/2+.25;
-       if(Math.abs(delta[axis])<1e-6){if(focus[axis]<center-half||focus[axis]>center+half){hi=-1;break;}}
-       else {let a=(center-half-focus[axis])/delta[axis],c=(center+half-focus[axis])/delta[axis];if(a>c)[a,c]=[c,a];lo=Math.max(lo,a);hi=Math.min(hi,c);}
-     }
-     if(lo<=hi&&hi>=0&&lo>=0&&focus.y+delta.y*lo<b.h)fraction=Math.min(fraction,Math.max(.12,lo-.05));
-   }
-   desired.copy(focus).addScaledVector(delta,fraction);
- }
- camera.position.lerp(desired,1-Math.exp(-dt*10));camera.lookAt(focus);
- city.update(dt,target.position);builder.update();globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
+  // Switchable first-person eye camera and collision-aware third-person orbit.
+  const angle=(driving?car.rotation.y:player.rotation.y)+yaw;
+  const focus=target.position.clone().add(new THREE.Vector3(0,driving?1.1:1.35,0));
+  if(cameraMode==='first'){
+    const eye=target.position.clone().add(new THREE.Vector3(0,driving?1.42:1.62,0));
+    const lookDirection=new THREE.Vector3(Math.sin(angle),-Math.sin(pitch),-Math.cos(angle));
+    camera.position.lerp(eye,1-Math.exp(-dt*14));
+    camera.lookAt(eye.clone().add(lookDirection));
+    player.visible=false;
+  }else{
+    player.visible=true;
+    const dist=insideBuilding?4:(driving?8:5.2);
+    const offset=new THREE.Vector3(Math.sin(angle)*dist,2.2+pitch*dist,Math.cos(angle)*dist);
+    const desired=target.position.clone().add(offset);
+    if(!insideBuilding){
+      const delta=desired.clone().sub(focus);
+      let fraction=1;
+      for(const b of buildings){
+        let lo=0,hi=1;
+        for(const axis of ['x','z']){
+          const center=b[axis],half=(axis==='x'?b.w:b.d)/2+.25;
+          if(Math.abs(delta[axis])<1e-6){if(focus[axis]<center-half||focus[axis]>center+half){hi=-1;break;}}
+          else {let a=(center-half-focus[axis])/delta[axis],c=(center+half-focus[axis])/delta[axis];if(a>c)[a,c]=[c,a];lo=Math.max(lo,a);hi=Math.min(hi,c);}
+        }
+        if(lo<=hi&&hi>=0&&lo>=0&&focus.y+delta.y*lo<b.h)fraction=Math.min(fraction,Math.max(.12,lo-.05));
+      }
+      desired.copy(focus).addScaledVector(delta,fraction);
+    }
+    camera.position.lerp(desired,1-Math.exp(-dt*10));
+    camera.lookAt(focus);
+  }
+  city.update(dt,target.position);builder.update();globe.rotation.y+=dt*.15;migMonument.update(dt);drawMinimap();renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();resizeGameRenderer()});
 document.querySelector('#loading').style.display='none';
